@@ -78,13 +78,15 @@ Mỗi vòng: chọn hạng mục (đề xuất của `kijin-researcher`, kết q
 - `2026-11-28`: P0 xong — cấu trúc thư mục, git, 6 agent, 6 skill, trọng tài tham chiếu (`ref/gui`, `ref/cpp-CLP`), 20 exe Homei trong `opponents/`, repo tham khảo `external/Stockfish`, `external/nnue-pytorch`, công cụ `tools/window.py`, `tools/probe_engine.py`. Tác vụ định kỳ `kijin-daily-run` (thứ 2–6, ~00:05–00:17).
 - `2026-11-28`: **P1 phần lớn xong.**
   - Lõi luật C++20 (`engine/src/core.*`): bitboard 81 ô, chồng quân ≤ 38, hash Zobrist tăng dần (khóa = 81 chồng quân + reserve + prisoners + lượt), make/unmake, sinh nước single/team/rotate/drop/tiền trận, chiếu, LPPN. Perft startpos `18 / 324 / 2 916 / 26 244`.
-  - `tools/audit_rules.py`: đối chiếu tập nước hợp lệ + chiếu + thế con với trọng tài GUI. 204 thế (4 mate + 200 ngẫu nhiên, 44 502 nước, 1 222 thế con): **0 lệch**. Bộ lớn (5 000 thế + 238 ván HvH): xem `reports/2026-11-28_P1.md`.
+  - `tools/audit_rules.py`: đối chiếu tập nước hợp lệ + chiếu + thế con với trọng tài GUI. 204 thế (4 mate + 200 ngẫu nhiên, 44 502 nước, 1 222 thế con): **0 lệch**. Bộ lớn (5 000 thế ngẫu nhiên + toàn bộ 238 ván HvH): **22 788 thế, 7,5 triệu nước, 105 956 thế con — 0 lệch, PASS**.
   - Luật lặp: GUI áp dụng **Điều 4** (bên tạo lặp lần 3 thua nếu còn nước khác) và **Điều 5 / Thiên Nhật Hòa** (mọi nước hợp lệ đều tạo lặp lần 3 → hòa). Search Kijin cài đúng cả hai.
   - Giao thức `clp 1` (`protocol.cpp`), search v0 (`search.cpp`: ID + PVS + aspiration, TT, qsearch bắt quân, NMP, LMR, killer/history, lượng giá vật chất + tay + cơ động + an toàn Vương), quản lý thời gian movetime + byoyomi. Chưa có đa luồng (Threads được nhận nhưng chạy 1 luồng).
   - `tools/match.py`: trọng tài trận đấu (GUI referee, timeout/illegal/crash = thua, dung sai 100 ms, hòa ở 600 ply, cặp đổi màu, LPGF + `summary.json`, tôn trọng khung giờ). Trận thử 2 ván vs Homei v1 @150 ms: 1–1, 0 timeout / illegal.
 
+  - Đã thêm: trọng tài thứ hai cpp-CLP trong `audit_rules.py --cpp` (304 thế, 0 lệch); **Lazy SMP** với TT dùng chung không khóa (4 luồng: 150 ms → 121 ms, 1 s → 986 ms, 6 s + 0.4 s → 298 ms nước đầu); stack luồng 64 MB. Bench 5 ≈ 1.0 Mnps (1 luồng). Trận thử 4 luồng vs Homei v1: 2–0 (cả hai ván Homei v1 hết giờ: 512 ms và 296 ms > 150 ms — bản cũ quản lý thời gian kém, kết quả bậc thấp sẽ bị ảnh hưởng bởi timeout của Homei).
+
 ### Hàng đợi
-1. *(việc nhẹ)* Đối chiếu thêm với `ref/cpp-CLP`; tăng tốc sinh nước hợp lệ (pin/evasion thay cho make-test), đặt `bench` cố định.
-2. *(việc nhẹ)* Lazy SMP 4 luồng; mate search (mate-in-1/3 bằng thả quân chiếu, df-pn); check extension; SEE cho Đội.
+1. *(việc nhẹ)* Tăng tốc sinh nước hợp lệ (pin/evasion thay cho make-test), `bench` cố định để đo NPS.
+2. *(việc nhẹ)* Mate search (mate-in-1/3 bằng thả quân chiếu, df-pn); check extension; SEE cho Đội; MoveOverhead riêng cho byoyomi (hiện 15 ms, nước byoyomi 0.4 s dùng 386 ms).
 3. *(việc nặng, thứ 2)* Bậc thang từ `v1` @150 ms, 4 luồng, Hash 256 (`/kijin-ladder`), sau đó vòng gate SPRT cho từng cải tiến.
 4. *(việc nặng)* Sinh dữ liệu self-play gen0 bằng HCE → NNUE gen1 (P3).
