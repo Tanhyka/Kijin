@@ -97,6 +97,8 @@ public:
     void gen_legal(MoveList& ml);
     void make(Move m, Undo& u);
     void unmake(const Undo& u);
+    // Cheap superset test: false means the move certainly does not give check.
+    bool may_give_check(Move m) const;
     void do_null();    // pass the turn (search only)
     void undo_null();
     bool set_json(const Json& position, std::string* err = nullptr);  // clp.state/1 "position" object

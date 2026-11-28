@@ -6,6 +6,7 @@
 #include "search.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdlib>
 #include <cstring>
 #include <thread>
@@ -15,6 +16,18 @@ namespace kijin {
 int stack_value(const Position& p, int s);  // eval.cpp
 
 namespace {
+
+// log-log late move reduction table (Stockfish/YaneuraOu style), tuned later by SPSA
+struct LmrTable {
+    int8_t r[64][256];
+    LmrTable() {
+        for (int d = 0; d < 64; ++d)
+            for (int m = 0; m < 256; ++m)
+                r[d][m] = int8_t(d < 1 || m < 1 ? 0 : std::lround(0.4 + std::log(double(d)) * std::log(double(m)) / 1.9));
+    }
+    const int8_t* operator[](int d) const { return r[d]; }
+};
+const LmrTable LMR;
 
 int score_to_tt(int s, int ply) {
     if (s >= VALUE_MATE_BOUND) return s + ply;
@@ -285,15 +298,35 @@ int Worker::search(int alpha, int beta, int depth, int ply, bool pv_node) {
     int best = -VALUE_INF, move_count = 0, non_rep = 0;
     Move best_move = MOVE_NONE;
     Undo u;
+    // Ordering: pick the best of the remaining moves lazily for the first few (most nodes cut or
+    // prune early), then sort the rest once - drop-heavy nodes have thousands of moves.
+    uint64_t keyed[4096];
+    for (int i = 0; i < ml.n; ++i) keyed[i] = (uint64_t(uint32_t(sc[i] + (1 << 30))) << 32) | ml.m[i];
+    constexpr int LAZY = 6;
     for (int i = 0; i < ml.n; ++i) {
-        int bi = i;
-        for (int j = i + 1; j < ml.n; ++j)
-            if (sc[j] > sc[bi]) bi = j;
-        std::swap(ml.m[i], ml.m[bi]);
-        std::swap(sc[i], sc[bi]);
-        const Move m = ml.m[i];
+        if (i < LAZY) {
+            int bi = i;
+            for (int j = i + 1; j < ml.n; ++j)
+                if (keyed[j] > keyed[bi]) bi = j;
+            std::swap(keyed[i], keyed[bi]);
+        } else if (i == LAZY) {
+            std::sort(keyed + i, keyed + ml.n, [](uint64_t x, uint64_t y) { return x > y; });
+        }
+        const Move m = Move(keyed[i] & 0xFFFFFFFF);
         const int d = mv_dst(m);
         const bool capture = (mv_kind(m) == MK_SINGLE || mv_kind(m) == MK_TEAM) && pos_.h[d] && pc(pos_.top(d)) != us;
+
+        const bool quiet = !capture && m != tt_move && m != killers_[ply][0] && m != killers_[ply][1];
+        const bool maybe_check = pos_.may_give_check(m);
+        // late-move and futility pruning of quiet, non-checking moves near the leaves
+        if (!pv_node && !in_check && move_count > 0 && quiet && !maybe_check && std::abs(alpha) < VALUE_MATE_BOUND) {
+            const bool lmp = depth <= 5 && move_count >= 3 + depth * depth * 2;
+            const bool futile = depth <= 3 && static_eval + 120 + 130 * depth <= alpha;
+            if (lmp || futile) {
+                ++non_rep;  // a legal alternative exists (repetition status not needed for pruning)
+                continue;
+            }
+        }
 
         pos_.make(m, u);
         if (occurrences(pos_.key, ply) >= 3) {
@@ -305,18 +338,20 @@ int Worker::search(int alpha, int beta, int depth, int ply, bool pv_node) {
             }
             continue;
         }
+        const bool gives_check = maybe_check && pos_.in_check(pos_.stm);
         ++non_rep;
         ++move_count;
         keys_[ply + 1] = pos_.key;
-        const int new_depth = depth - 1;
+        const int new_depth = depth - 1 + (gives_check && ply < 2 * depth + 4 ? 1 : 0);
         int s;
         if (move_count == 1) {
             s = -search(-beta, -alpha, new_depth, ply + 1, pv_node);
         } else {
             int r = 0;
-            if (depth >= 3 && move_count > 3 && !capture && !in_check) {
-                r = 1 + (move_count > 12) + (depth > 8);
+            if (depth >= 3 && move_count > 2 && quiet && !in_check) {
+                r = LMR[std::min(depth, 63)][std::min(move_count, 255)];
                 if (pv_node) --r;
+                if (gives_check) --r;
                 r = std::clamp(r, 0, new_depth - 1);
             }
             s = -search(-alpha - 1, -alpha, new_depth - r, ply + 1, false);

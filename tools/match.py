@@ -224,6 +224,8 @@ def main():
     ap.add_argument("--name", default=None)
     ap.add_argument("--light", action="store_true", help="ignore the compute window (short smoke tests only)")
     ap.add_argument("--stop-los", type=float, default=0.0, help="stop early when LOS <= x or >= 1-x (after 20 games)")
+    ap.add_argument("--fast-pass", type=float, default=0.0, help="stop early when score >= x after 60 games")
+    ap.add_argument("--minutes", type=float, default=0.0, help="do not start new games after this many minutes")
     a = ap.parse_args()
 
     if not a.light and not window.can_start():
@@ -246,20 +248,30 @@ def main():
               "NNUEFile": str(pathlib.Path(a.b_nnue).resolve()) if a.b_nnue else None}
 
     jobs = [(i, openings[(i // 2) % len(openings)], i % 2 == 0) for i in range(a.games)]
-    results, lock = {}, threading.Lock()
-    stop_flag = threading.Event()
+    results = {}
+    deadline = time.time() + a.minutes * 60 if a.minutes else None
 
-    def worker():
-        while not stop_flag.is_set():
-            with lock:
-                if not jobs:
-                    return
+    def may_start():
+        if deadline and time.time() > deadline:
+            return False
+        return a.light or window.can_start()
+
+    # one process per running game: the Python referee is CPU-heavy and must not share a GIL
+    from concurrent.futures import ProcessPoolExecutor, FIRST_COMPLETED, wait
+    stopping = False
+    with ProcessPoolExecutor(max_workers=a.concurrency) as ex:
+        running = {}
+        while True:
+            while not stopping and jobs and len(running) < a.concurrency and may_start():
                 i, opening, a_cam = jobs.pop(0)
-            if not a.light and not window.can_start():
-                stop_flag.set(); return
-            g = play_game(a.a, a.b, a_opts, b_opts, a_cam, opening, tc)
-            (out_dir / f"game_{i:04d}.lpgf").write_text(g.pop("record") or "", encoding="utf8")
-            with lock:
+                running[ex.submit(play_game, a.a, a.b, a_opts, b_opts, a_cam, opening, tc)] = i
+            if not running:
+                break
+            finished, _ = wait(list(running), return_when=FIRST_COMPLETED)
+            for f in finished:
+                i = running.pop(f)
+                g = f.result()
+                (out_dir / f"game_{i:04d}.lpgf").write_text(g.pop("record") or "", encoding="utf8")
                 results[i] = g
                 done = [results[k] for k in sorted(results)]
                 s = summarize(done)
@@ -267,13 +279,11 @@ def main():
                       f"max {g['max_ms']['A']:.0f}/{g['max_ms']['B']:.0f} ms)  "
                       f"W{s['wins']} L{s['losses']} D{s['draws']} score {s['score']} elo {s['elo']} LOS {s['los']}", flush=True)
                 if a.stop_los and len(done) >= 20 and (s["los"] <= a.stop_los or s["los"] >= 1 - a.stop_los):
-                    stop_flag.set()
-
-    ts = [threading.Thread(target=worker) for _ in range(a.concurrency)]
-    for t in ts:
-        t.start()
-    for t in ts:
-        t.join()
+                    stopping = True
+                if a.fast_pass and len(done) >= 60 and s["score"] >= a.fast_pass:
+                    stopping = True
+            if not may_start():
+                stopping = True
     done = [results[k] for k in sorted(results)]
     summary = {"name": name, "a": a.a, "b": a.b, "tc": a.tc, "threads": a.threads, "hash": a.hash,
                "b_nnue": a.b_nnue, "tolerance_ms": TOL_MS, "max_plies": MAX_PLIES, **summarize(done),

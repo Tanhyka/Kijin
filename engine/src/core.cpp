@@ -442,10 +442,26 @@ void Position::gen_legal(MoveList& ml) {
     gen_pseudo(pseudo);
     ml.n = 0;
     const int us = stm;
+    const bool chk = in_check(us);
+    const int k = ksq[us];
     Undo u;
     for (int i = 0; i < pseudo.n; ++i) {
-        make(pseudo.m[i], u);
-        if (!in_check(us)) ml.add(pseudo.m[i]);
+        const Move m = pseudo.m[i];
+        if (!chk && k >= 0) {
+            // Not in check: only a move that vacates a square on a line through our king, or a king
+            // move, can expose the king. Drops and rotations never change enemy attacks; a single
+            // move off a stack leaves the square occupied.
+            const int kind = mv_kind(m);
+            if (kind == MK_DROP || kind == MK_ROTATE) { ml.add(m); continue; }
+            const int s = mv_src(m);
+            if (mv_ptype(m) != VUONG) {
+                if (kind == MK_SINGLE && h[s] > 1) { ml.add(m); continue; }
+                const int dr = s / 9 - k / 9, dc = s % 9 - k % 9;
+                if (dr != 0 && dc != 0 && dr != dc && dr != -dc) { ml.add(m); continue; }
+            }
+        }
+        make(m, u);
+        if (!in_check(us)) ml.add(m);
         unmake(u);
     }
 }
@@ -711,6 +727,35 @@ bool Position::set_json(const Json& v, std::string* err) {
         }
     }
     return true;
+}
+
+}  // namespace kijin
+
+namespace kijin {
+
+bool Position::may_give_check(Move m) const {
+    const int k = ksq[other(stm)];
+    if (k < 0) return false;
+    const int kind = mv_kind(m);
+    const int d = mv_dst(m);
+    auto aligned = [k](int s) {
+        const int dr = s / 9 - k / 9, dc = s % 9 - k % 9;
+        return dr == 0 || dc == 0 || dr == dc || dr == -dc;
+    };
+    int t, f;
+    if (kind == MK_DROP) {
+        t = mv_ptype(m);
+        f = mv_facing(m);
+    } else {
+        const int s = mv_src(m);
+        const Piece p = top(s);
+        t = pt(p);
+        f = (pf(p) + mv_rot(m)) & 3;
+        // discovered check: the source square may be vacated (or its top may change)
+        if (aligned(s)) return true;
+    }
+    if (is_slider(t)) return aligned(d);
+    return step_att[t][rotatable(t) ? f : 0][d].test(k);
 }
 
 }  // namespace kijin
