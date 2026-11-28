@@ -4,6 +4,7 @@
 #include <chrono>
 #include <cstdint>
 #include <functional>
+#include <memory>
 #include <unordered_map>
 #include <vector>
 
@@ -29,12 +30,16 @@ struct Limits {
     uint64_t nodes = 0;
 };
 
+// Lockless TT entry: key is stored xor-ed with the data word, so torn writes are detected.
 struct TTEntry {
-    uint64_t key;
+    std::atomic<uint64_t> keyx{0};
+    std::atomic<uint64_t> data{0};
+};
+struct TTData {
     Move move;
-    int16_t score;
-    uint8_t depth;
-    uint8_t bound;  // 1 upper, 2 lower, 3 exact
+    int score;
+    int depth;
+    int bound;  // 1 upper, 2 lower, 3 exact
 };
 
 struct SearchInfo {
@@ -45,12 +50,39 @@ struct SearchInfo {
     std::vector<Move> pv;
 };
 
+class Engine;
+
+class Worker {
+public:
+    Worker(Engine* e, int id) : eng_(e), id_(id) {}
+    void prepare(const Position& root);
+    int search(int alpha, int beta, int depth, int ply, bool pv_node);
+    int qsearch(int alpha, int beta, int ply, int qd);
+    Move root_best = MOVE_NONE;
+    std::atomic<uint64_t> nodes{0};
+    int completed_depth = 0;
+    int completed_score = 0;
+    Move completed_move = MOVE_NONE;
+    void iterate(int max_depth, bool main);  // helper threads
+
+private:
+    int occurrences(uint64_t key, int ply) const;
+    Engine* eng_;
+    int id_;
+    Position pos_;
+    uint64_t keys_[MAX_PLY + 8];
+    Move killers_[MAX_PLY + 8][2];
+    int32_t history_[2][NSQ + NPT][NSQ];
+    friend class Engine;
+};
+
 class Engine {
 public:
     Engine();
+    ~Engine();
     void set_hash_mb(int mb);
     void clear_hash();
-    void set_threads(int n) { threads_ = n; }
+    void set_threads(int n);
     int64_t move_overhead_ms = 15;
 
     // Root position and full game repetition counts (key -> occurrences, root included).
@@ -60,28 +92,22 @@ public:
     std::atomic<bool> stop{false};
     Move think(const Limits& lim, const std::function<void(const SearchInfo&)>& on_info, int* score_out = nullptr);
 
-private:
-    int search(int alpha, int beta, int depth, int ply, bool pv_node);
-    int qsearch(int alpha, int beta, int ply, int qdepth);
-    int occurrences(uint64_t key, int ply) const;
-    void check_time();
+    // shared state used by workers
+    bool tt_probe(uint64_t key, TTData& out) const;
     void tt_store(uint64_t key, Move m, int score, int depth, int bound, int ply);
-    TTEntry* tt_probe(uint64_t key);
-    std::vector<Move> extract_pv(Move first);
+    void check_time();
+    uint64_t total_nodes() const;
 
-    Position pos_;
-    std::vector<TTEntry> tt_;
+private:
+    std::vector<Move> extract_pv(Move first);
+    std::unique_ptr<TTEntry[]> tt_;
     uint64_t tt_mask_ = 0;
-    int threads_ = 1;
-    uint64_t keys_[MAX_PLY + 8];
-    Move killers_[MAX_PLY + 8][2];
-    int32_t history_[2][NSQ + NPT][NSQ];
-    uint64_t nodes_ = 0;
+    std::vector<std::unique_ptr<Worker>> workers_;
     uint64_t node_limit_ = 0;
     std::chrono::steady_clock::time_point start_;
     int64_t hard_ms_ = 0;
     bool time_limited_ = false;
-    Move root_best_ = MOVE_NONE;
+    friend class Worker;
 };
 
 }  // namespace kijin

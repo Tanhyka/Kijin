@@ -7,11 +7,12 @@ if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Release)
 endif()
 
-add_executable(kijin src/main.cpp src/core.cpp src/json.cpp src/search.cpp src/protocol.cpp)
+add_executable(kijin src/main.cpp src/core.cpp src/json.cpp src/search.cpp src/eval.cpp src/protocol.cpp)
 find_package(Threads REQUIRED)
 target_link_libraries(kijin PRIVATE Threads::Threads)
 
 if(MSVC)
+  target_link_options(kijin PRIVATE /STACK:67108864)
   target_compile_options(kijin PRIVATE /W4 /permissive- /EHsc /arch:AVX2 $<$<CONFIG:Release>:/O2 /Oi /DNDEBUG>)
   if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
     target_compile_options(kijin PRIVATE -mavx2 -mbmi -mbmi2 -mpopcnt -mlzcnt)

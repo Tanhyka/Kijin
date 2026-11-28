@@ -1,18 +1,20 @@
 // Kijin - Co Long Phuong engine. GPL-3.0.
-// Search v0: iterative deepening PVS with TT, qsearch (captures), NMP, LMR, killers/history.
-// Repetition: a move creating the 3rd occurrence loses for the mover; if every legal move
-// does so the node is a draw (Dieu 5, Thien Nhat Hoa) - same as the GUI referee.
+// Search: Lazy SMP over a shared lockless TT; per worker iterative deepening PVS with
+// aspiration, qsearch (captures), NMP, LMR, killers/history.
+// Repetition: a move creating the 3rd occurrence loses for the mover (Dieu 4); if every legal
+// move does so the node is a draw (Dieu 5, Thien Nhat Hoa) - same as the GUI referee.
 #include "search.h"
 
 #include <algorithm>
 #include <cstdlib>
 #include <cstring>
+#include <thread>
 
 namespace kijin {
 
-namespace {
+int stack_value(const Position& p, int s);  // eval.cpp
 
-constexpr int PV_VALUE[NPT] = {0, 520, 480, 400, 380, 950, 850, 100};
+namespace {
 
 int score_to_tt(int s, int ply) {
     if (s >= VALUE_MATE_BOUND) return s + ply;
@@ -25,110 +27,119 @@ int score_from_tt(int s, int ply) {
     return s;
 }
 
-int stack_value(const Position& p, int s) {
-    int v = 0;
-    for (int l = 0; l < p.h[s]; ++l) v += PV_VALUE[pt(p.stk[s][l])];
-    return v;
-}
-
 }  // namespace
 
-int piece_value(int t) { return PV_VALUE[t]; }
-
-int evaluate(const Position& pos) {
-    int mat[2] = {0, 0}, mob[2] = {0, 0}, kattack[2] = {0, 0};
-    BB kzone[2];
-    for (int c = 0; c < 2; ++c) {
-        int k = pos.ksq[c];
-        if (k < 0) continue;
-        int kr = k / 9, kc = k % 9;
-        for (int dr = -1; dr <= 1; ++dr)
-            for (int dc = -1; dc <= 1; ++dc) {
-                int r = kr + dr, cc = kc + dc;
-                if (r >= 0 && r < 9 && cc >= 0 && cc < 9) kzone[c].set(r * 9 + cc);
-            }
-    }
-    for (int s = 0; s < NSQ; ++s) {
-        if (!pos.h[s]) continue;
-        const Piece tp = pos.top(s);
-        const int c = pc(tp);
-        for (int l = 0; l < pos.h[s]; ++l) mat[c] += PV_VALUE[pt(pos.stk[s][l])] * (l == pos.h[s] - 1 ? 100 : 92) / 100;
-        BB t = pos.targets(s);
-        mob[c] += (t & ~pos.occ[c]).popcount();
-        kattack[other(c)] += (t & kzone[other(c)]).popcount();
-    }
-    int hand[2] = {0, 0};
-    for (int c = 0; c < 2; ++c) {
-        for (int t = 0; t < NPT; ++t) hand[c] += pos.pris[c][t] * PV_VALUE[t] * 112 / 100;
-        hand[c] += pos.res[c][0] * PV_VALUE[LONG] + pos.res[c][1] * PV_VALUE[PHUONG];
-    }
-    int sc[2];
-    for (int c = 0; c < 2; ++c) {
-        // king danger grows with attacks into the king zone and with the opponent's hand
-        int danger = kattack[c] * 14 + kattack[c] * hand[other(c)] / 400;
-        sc[c] = mat[c] + hand[c] + 3 * mob[c] - danger;
-    }
-    const int us = pos.stm;
-    return sc[us] - sc[other(us)] + 12;
-}
-
-// ---------------------------------------------------------------- engine
+// ---------------------------------------------------------------- engine (shared state)
 
 Engine::Engine() {
     set_hash_mb(64);
-    std::memset(history_, 0, sizeof history_);
-    std::memset(killers_, 0, sizeof killers_);
+    set_threads(1);
+}
+
+Engine::~Engine() = default;
+
+void Engine::set_threads(int n) {
+    n = std::clamp(n, 1, 64);
+    workers_.clear();
+    for (int i = 0; i < n; ++i) {
+        workers_.push_back(std::make_unique<Worker>(this, i));
+        std::memset(workers_.back()->history_, 0, sizeof workers_.back()->history_);
+        std::memset(workers_.back()->killers_, 0, sizeof workers_.back()->killers_);
+    }
 }
 
 void Engine::set_hash_mb(int mb) {
     size_t n = 1;
-    size_t want = size_t(std::max(1, mb)) * 1024 * 1024 / sizeof(TTEntry);
+    const size_t want = size_t(std::max(1, mb)) * 1024 * 1024 / sizeof(TTEntry);
     while (n * 2 <= want) n *= 2;
-    tt_.assign(n, TTEntry{});
+    tt_.reset(new TTEntry[n]);
     tt_mask_ = n - 1;
 }
 
 void Engine::clear_hash() {
-    std::fill(tt_.begin(), tt_.end(), TTEntry{});
-    std::memset(history_, 0, sizeof history_);
+    for (uint64_t i = 0; i <= tt_mask_; ++i) {
+        tt_[i].keyx.store(0, std::memory_order_relaxed);
+        tt_[i].data.store(0, std::memory_order_relaxed);
+    }
+    for (auto& w : workers_) std::memset(w->history_, 0, sizeof w->history_);
 }
 
-TTEntry* Engine::tt_probe(uint64_t key) {
-    TTEntry& e = tt_[key & tt_mask_];
-    return e.key == key && e.bound ? &e : nullptr;
+bool Engine::tt_probe(uint64_t key, TTData& out) const {
+    const TTEntry& e = tt_[key & tt_mask_];
+    const uint64_t d = e.data.load(std::memory_order_relaxed);
+    const uint64_t kx = e.keyx.load(std::memory_order_relaxed);
+    if (!d || (kx ^ d) != key) return false;
+    out.move = Move(d & 0xFFFFFF);
+    out.score = int((d >> 24) & 0xFFFF) - 32768;
+    out.depth = int((d >> 40) & 0xFF);
+    out.bound = int((d >> 48) & 3);
+    return out.bound != 0;
 }
 
 void Engine::tt_store(uint64_t key, Move m, int score, int depth, int bound, int ply) {
     TTEntry& e = tt_[key & tt_mask_];
-    if (e.key == key && e.depth > depth + 2 && bound != 3) return;
-    if (m == MOVE_NONE && e.key == key) m = e.move;
-    e.key = key;
-    e.move = m;
-    e.score = int16_t(score_to_tt(score, ply));
-    e.depth = uint8_t(std::clamp(depth, 0, 255));
-    e.bound = uint8_t(bound);
+    TTData old;
+    if (tt_probe(key, old)) {
+        if (old.depth > depth + 2 && bound != 3) return;
+        if (m == MOVE_NONE) m = old.move;
+    }
+    const uint64_t d = uint64_t(m & 0xFFFFFF) | (uint64_t(uint16_t(score_to_tt(score, ply) + 32768)) << 24) |
+                       (uint64_t(std::clamp(depth, 0, 255)) << 40) | (uint64_t(bound & 3) << 48);
+    e.data.store(d, std::memory_order_relaxed);
+    e.keyx.store(key ^ d, std::memory_order_relaxed);
 }
 
-int Engine::occurrences(uint64_t key, int ply) const {
+uint64_t Engine::total_nodes() const {
+    uint64_t n = 0;
+    for (auto& w : workers_) n += w->nodes.load(std::memory_order_relaxed);
+    return n;
+}
+
+void Engine::check_time() {
+    if (node_limit_ && total_nodes() >= node_limit_) stop = true;
+    if (!time_limited_) return;
+    const int64_t ms =
+        std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start_).count();
+    if (ms >= hard_ms_) stop = true;
+}
+
+// ---------------------------------------------------------------- worker
+
+void Worker::prepare(const Position& root) {
+    pos_ = root;
+    keys_[0] = root.key;
+    nodes = 0;
+    root_best = MOVE_NONE;
+    completed_depth = 0;
+    completed_score = 0;
+    completed_move = MOVE_NONE;
+    std::memset(killers_, 0, sizeof killers_);
+    for (auto& a : history_)
+        for (auto& b : a)
+            for (auto& v : b) v /= 4;
+}
+
+int Worker::occurrences(uint64_t key, int ply) const {
     // occurrences of `key` if it is reached at ply+1: game history + current search path + itself
     int n = 1;
-    auto it = game_counts.find(key);
-    if (it != game_counts.end()) n += it->second;
+    auto it = eng_->game_counts.find(key);
+    if (it != eng_->game_counts.end()) n += it->second;
     for (int i = 1; i <= ply; ++i)
         if (keys_[i] == key) ++n;
     return n;
 }
 
-void Engine::check_time() {
-    if (node_limit_ && nodes_ >= node_limit_) stop = true;
-    if (!time_limited_) return;
-    int64_t ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start_).count();
-    if (ms >= hard_ms_) stop = true;
-}
+#define KIJIN_TICK()                                                     \
+    do {                                                                 \
+        uint64_t nn = nodes.fetch_add(1, std::memory_order_relaxed) + 1; \
+        if (id_ == 0 && (nn & 1023) == 0) eng_->check_time();            \
+        if (eng_->stop.load(std::memory_order_relaxed)) return 0;        \
+    } while (0)
 
-int Engine::qsearch(int alpha, int beta, int ply, int qd) {
-    if ((++nodes_ & 1023) == 0) check_time();
-    if (stop.load(std::memory_order_relaxed)) return 0;
+#define KIJIN_STOPPED() (eng_->stop.load(std::memory_order_relaxed))
+
+int Worker::qsearch(int alpha, int beta, int ply, int qd) {
+    KIJIN_TICK();
     if (ply >= MAX_PLY) return evaluate(pos_);
     const int us = pos_.stm;
     const bool in_check = pos_.in_check(us);
@@ -139,8 +150,7 @@ int Engine::qsearch(int alpha, int beta, int ply, int qd) {
         pos_.gen_legal(ml);
         if (ml.n == 0) return -VALUE_MATE + ply;
         if (qd >= 6) return evaluate(pos_);
-        int best = -VALUE_INF;
-        int non_rep = 0;
+        int best = -VALUE_INF, non_rep = 0;
         for (int i = 0; i < ml.n; ++i) {
             pos_.make(ml.m[i], u);
             if (occurrences(pos_.key, ply) >= 3) {
@@ -150,9 +160,9 @@ int Engine::qsearch(int alpha, int beta, int ply, int qd) {
             }
             ++non_rep;
             keys_[ply + 1] = pos_.key;
-            int s = -qsearch(-beta, -alpha, ply + 1, qd + 1);
+            const int s = -qsearch(-beta, -alpha, ply + 1, qd + 1);
             pos_.unmake(u);
-            if (stop) return 0;
+            if (KIJIN_STOPPED()) return 0;
             if (s > best) {
                 best = s;
                 if (s > alpha) {
@@ -164,7 +174,7 @@ int Engine::qsearch(int alpha, int beta, int ply, int qd) {
         return non_rep ? best : 0;
     }
 
-    int stand = evaluate(pos_);
+    const int stand = evaluate(pos_);
     if (stand >= beta) return stand;
     if (stand > alpha) alpha = stand;
     if (qd >= 10) return stand;
@@ -175,15 +185,15 @@ int Engine::qsearch(int alpha, int beta, int ply, int qd) {
     Move caps[512];
     int val[512], n = 0;
     for (int i = 0; i < ps.n && n < 512; ++i) {
-        Move m = ps.m[i];
-        int k = mv_kind(m);
+        const Move m = ps.m[i];
+        const int k = mv_kind(m);
         if ((k != MK_SINGLE && k != MK_TEAM) || mv_rot(m) != 0) continue;
-        int d = mv_dst(m);
+        const int d = mv_dst(m);
         if (!pos_.h[d] || pc(pos_.top(d)) == us) continue;
-        int cv = stack_value(pos_, d);
+        const int cv = stack_value(pos_, d);
         if (stand + cv + 200 <= alpha) continue;  // delta pruning
         caps[n] = m;
-        val[n++] = cv * 16 - PV_VALUE[mv_ptype(m)];
+        val[n++] = cv * 16 - piece_value(mv_ptype(m));
     }
     for (int i = 0; i < n; ++i) {
         int bi = i;
@@ -197,9 +207,9 @@ int Engine::qsearch(int alpha, int beta, int ply, int qd) {
             continue;
         }
         keys_[ply + 1] = pos_.key;
-        int s = -qsearch(-beta, -alpha, ply + 1, qd + 1);
+        const int s = -qsearch(-beta, -alpha, ply + 1, qd + 1);
         pos_.unmake(u);
-        if (stop) return 0;
+        if (KIJIN_STOPPED()) return 0;
         if (s > best) {
             best = s;
             if (s > alpha) {
@@ -211,9 +221,8 @@ int Engine::qsearch(int alpha, int beta, int ply, int qd) {
     return best;
 }
 
-int Engine::search(int alpha, int beta, int depth, int ply, bool pv_node) {
-    if ((++nodes_ & 1023) == 0) check_time();
-    if (stop.load(std::memory_order_relaxed)) return 0;
+int Worker::search(int alpha, int beta, int depth, int ply, bool pv_node) {
+    KIJIN_TICK();
     const int us = pos_.stm;
     const bool in_check = pos_.in_check(us);
     if (depth <= 0 && !in_check) return qsearch(alpha, beta, ply, 0);
@@ -227,11 +236,12 @@ int Engine::search(int alpha, int beta, int depth, int ply, bool pv_node) {
     }
 
     Move tt_move = MOVE_NONE;
-    if (TTEntry* e = tt_probe(pos_.key)) {
-        tt_move = e->move;
-        if (!pv_node && e->depth >= depth) {
-            int s = score_from_tt(e->score, ply);
-            if (e->bound == 3 || (e->bound == 2 && s >= beta) || (e->bound == 1 && s <= alpha)) return s;
+    TTData tte;
+    if (eng_->tt_probe(pos_.key, tte)) {
+        tt_move = tte.move;
+        if (!pv_node && tte.depth >= depth) {
+            const int s = score_from_tt(tte.score, ply);
+            if (tte.bound == 3 || (tte.bound == 2 && s >= beta) || (tte.bound == 1 && s <= alpha)) return s;
         }
     }
 
@@ -244,9 +254,9 @@ int Engine::search(int alpha, int beta, int depth, int ply, bool pv_node) {
         const int R = 2 + depth / 4;
         pos_.do_null();
         keys_[ply + 1] = pos_.key;
-        int s = -search(-beta, -beta + 1, depth - 1 - R, ply + 1, false);
+        const int s = -search(-beta, -beta + 1, depth - 1 - R, ply + 1, false);
         pos_.undo_null();
-        if (stop) return 0;
+        if (KIJIN_STOPPED()) return 0;
         if (s >= beta) return s >= VALUE_MATE_BOUND ? beta : s;
     }
 
@@ -254,15 +264,15 @@ int Engine::search(int alpha, int beta, int depth, int ply, bool pv_node) {
     pos_.gen_legal(ml);
     if (ml.n == 0) return -VALUE_MATE + ply;  // checkmate or PAT: side to move loses
 
-    static thread_local int sc[4096];
+    int sc[4096];
     for (int i = 0; i < ml.n; ++i) {
-        Move m = ml.m[i];
+        const Move m = ml.m[i];
         int s;
         if (m == tt_move) s = 1 << 30;
         else {
-            int k = mv_kind(m), d = mv_dst(m);
+            const int k = mv_kind(m), d = mv_dst(m);
             if ((k == MK_SINGLE || k == MK_TEAM) && pos_.h[d] && pc(pos_.top(d)) != us)
-                s = (1 << 28) + stack_value(pos_, d) * 16 - PV_VALUE[mv_ptype(m)];
+                s = (1 << 28) + stack_value(pos_, d) * 16 - piece_value(mv_ptype(m));
             else if (m == killers_[ply][0]) s = (1 << 27) + 2;
             else if (m == killers_[ply][1]) s = (1 << 27) + 1;
             else if (k == MK_DROP) s = history_[us][NSQ + mv_ptype(m)][d];
@@ -314,21 +324,21 @@ int Engine::search(int alpha, int beta, int depth, int ply, bool pv_node) {
             if (s > alpha && s < beta && pv_node) s = -search(-beta, -alpha, new_depth, ply + 1, true);
         }
         pos_.unmake(u);
-        if (stop) return 0;
+        if (KIJIN_STOPPED()) return 0;
 
         if (s > best) {
             best = s;
             best_move = m;
             if (s > alpha) {
                 alpha = s;
-                if (ply == 0) root_best_ = m;
+                if (ply == 0) root_best = m;
                 if (s >= beta) {
                     if (!capture) {
                         if (killers_[ply][0] != m) {
                             killers_[ply][1] = killers_[ply][0];
                             killers_[ply][0] = m;
                         }
-                        int from = mv_kind(m) == MK_DROP ? NSQ + mv_ptype(m) : mv_src(m);
+                        const int from = mv_kind(m) == MK_DROP ? NSQ + mv_ptype(m) : mv_src(m);
                         int& hv = history_[us][from][d];
                         hv = std::min(hv + depth * depth, 1 << 20);
                     }
@@ -339,12 +349,41 @@ int Engine::search(int alpha, int beta, int depth, int ply, bool pv_node) {
     }
     if (non_rep == 0) {
         best = 0;  // Thien Nhat Hoa: every legal move repeats a 3rd time
-        if (ply == 0) root_best_ = best_move;
+        if (ply == 0) root_best = best_move;
     }
     const int bound = best >= beta ? 2 : (best > orig_alpha ? 3 : 1);
-    tt_store(pos_.key, best_move, best, depth, bound, ply);
+    eng_->tt_store(pos_.key, best_move, best, depth, bound, ply);
     return best;
 }
+
+void Worker::iterate(int max_depth, bool) {
+    // helper thread: plain iterative deepening; odd helpers start one ply deeper for diversity
+    int best_score = 0;
+    for (int d = 1 + (id_ & 1); d <= max_depth; ++d) {
+        int s;
+        if (d >= 5 && std::abs(best_score) < VALUE_MATE_BOUND) {
+            int delta = 60 + 10 * (id_ % 3);
+            int a = best_score - delta, b = best_score + delta;
+            while (true) {
+                s = search(a, b, d, 0, true);
+                if (KIJIN_STOPPED()) return;
+                if (s <= a) a = std::max(-VALUE_INF, a - delta * 3);
+                else if (s >= b) b = std::min(VALUE_INF, b + delta * 3);
+                else break;
+                delta *= 3;
+            }
+        } else {
+            s = search(-VALUE_INF, VALUE_INF, d, 0, true);
+        }
+        if (KIJIN_STOPPED()) return;
+        best_score = s;
+        completed_depth = d;
+        completed_score = s;
+        completed_move = root_best;
+    }
+}
+
+// ---------------------------------------------------------------- root driver
 
 std::vector<Move> Engine::extract_pv(Move first) {
     std::vector<Move> pv;
@@ -363,16 +402,14 @@ std::vector<Move> Engine::extract_pv(Move first) {
         p.make(m, u);
         if (std::find(seen.begin(), seen.end(), p.key) != seen.end()) break;
         seen.push_back(p.key);
-        TTEntry* e = tt_probe(p.key);
-        m = e ? e->move : MOVE_NONE;
+        TTData e;
+        m = tt_probe(p.key, e) ? e.move : MOVE_NONE;
     }
     return pv;
 }
 
 Move Engine::think(const Limits& lim, const std::function<void(const SearchInfo&)>& on_info, int* score_out) {
-    pos_ = root;
     stop = false;
-    nodes_ = 0;
     node_limit_ = lim.nodes;
     start_ = std::chrono::steady_clock::now();
     const int us = root.stm;
@@ -396,25 +433,29 @@ Move Engine::think(const Limits& lim, const std::function<void(const SearchInfo&
             time_limited_ = true;
         }
     }
-    keys_[0] = root.key;
-    std::memset(killers_, 0, sizeof killers_);
-    for (auto& a : history_)
-        for (auto& b : a)
-            for (auto& v : b) v /= 4;
+    for (auto& w : workers_) w->prepare(root);
+    Worker& main = *workers_[0];
 
+    Position rp = root;
     MoveList ml;
-    pos_.gen_legal(ml);
+    rp.gen_legal(ml);
     if (ml.n == 0) return MOVE_NONE;
-    root_best_ = ml.m[0];
-    Move best = root_best_;
+    main.root_best = ml.m[0];
+
+    std::vector<std::thread> helpers;
+    const int max_depth = lim.depth;
+    for (size_t i = 1; i < workers_.size(); ++i)
+        helpers.emplace_back([this, i, max_depth]() { workers_[i]->iterate(max_depth, false); });
+
+    Move best = main.root_best;
     int best_score = 0;
-    for (int d = 1; d <= lim.depth; ++d) {
+    for (int d = 1; d <= max_depth; ++d) {
         int s;
         if (d >= 5 && std::abs(best_score) < VALUE_MATE_BOUND) {
             int delta = 60;
             int a = best_score - delta, b = best_score + delta;
             while (true) {
-                s = search(a, b, d, 0, true);
+                s = main.search(a, b, d, 0, true);
                 if (stop) break;
                 if (s <= a) a = std::max(-VALUE_INF, a - delta * 3);
                 else if (s >= b) b = std::min(VALUE_INF, b + delta * 3);
@@ -422,20 +463,32 @@ Move Engine::think(const Limits& lim, const std::function<void(const SearchInfo&
                 delta *= 3;
             }
         } else {
-            s = search(-VALUE_INF, VALUE_INF, d, 0, true);
+            s = main.search(-VALUE_INF, VALUE_INF, d, 0, true);
         }
         if (stop) {
-            best = root_best_;  // best move of the partial iteration (searched with a full window bound)
+            best = main.root_best;  // best move found so far in the partial iteration
             break;
         }
-        best = root_best_;
+        best = main.root_best;
         best_score = s;
-        int64_t ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start_).count();
-        if (on_info) on_info(SearchInfo{d, s, nodes_, ms, extract_pv(best)});
+        main.completed_depth = d;
+        const int64_t ms =
+            std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start_).count();
+        if (on_info) on_info(SearchInfo{d, s, total_nodes(), ms, extract_pv(best)});
         if (ml.n == 1 && time_limited_) break;
         if (time_limited_ && ms * 2 > soft) break;
         if (std::abs(s) >= VALUE_MATE_BOUND && d > (VALUE_MATE - std::abs(s)) + 2) break;
-        if (node_limit_ && nodes_ >= node_limit_) break;
+        if (node_limit_ && total_nodes() >= node_limit_) break;
+    }
+    stop = true;
+    for (auto& t : helpers) t.join();
+    // a helper that completed a deeper iteration with a better score overrides the main thread
+    for (size_t i = 1; i < workers_.size(); ++i) {
+        const Worker& w = *workers_[i];
+        if (w.completed_depth > main.completed_depth && w.completed_score > best_score && w.completed_move != MOVE_NONE) {
+            best = w.completed_move;
+            best_score = w.completed_score;
+        }
     }
     if (score_out) *score_out = best_score;
     return best;
