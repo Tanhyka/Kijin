@@ -66,7 +66,12 @@ Mỗi vòng: chọn hạng mục (đề xuất của `kijin-researcher`, kết q
 
 | Phiên bản | Ngày | Thay đổi chính | Compiler / NPS | Mạng |
 | :--- | :--- | :--- | :--- | :--- |
-| — | — | *(chưa phát hành)* | — | — |
+| `Kijin_v1-0` | 2026-11-28 | Lõi luật + search v0 (PVS, TT, qsearch, NMP, LMR) + HCE vật chất/cơ động | clang-cl, ~1.0 Mnps bench | — |
+| `Kijin_v1-1` | 2026-11-28 | Check extension, LMR log-log, LMP + futility, lọc `may_give_check`, an toàn Vương theo tay đối phương — gate vs v1-0: **25–12** (67.6%, LOS 0.98) | clang-cl | — |
+| `Kijin_v1-2` | 2026-11-28 | Sinh nước theo giai đoạn (bàn + thả-có-thể-chiếu trước, thả yên tĩnh sau và bỏ hẳn khi bị cắt tỉa) — gate vs v1-1: **34–20** (63%, LOS 0.97) | clang-cl, ~0.6 Mnps | — |
+
+## 4b. Mốc người dùng đặt (2026-11-28)
+Bốn mốc phải vượt theo thứ tự: **(1) Homei_v3-2 → (2) Homei_v4-1 → (3) Homei_v4-4 → (4) Homei_v4-6_nnue** (mốc cuối = điều kiện thắng ở mục 1). Mỗi mốc vượt bằng cổng ladder (`tools/ladder.py`: > 55 % và LOS ≥ 95 %, hoặc ≥ 80 % sau 60 ván), đo ở 150 ms, 1 luồng. Trạng thái: chưa vượt mốc nào; bản hiện tại `Kijin_v1-2` đang ở mức Homei v2.
 
 ## 5. Bậc thang Homei (150 ms, 4 luồng, Hash 256)
 
@@ -85,8 +90,17 @@ Mỗi vòng: chọn hạng mục (đề xuất của `kijin-researcher`, kết q
 
   - Đã thêm: trọng tài thứ hai cpp-CLP trong `audit_rules.py --cpp` (304 thế, 0 lệch); **Lazy SMP** với TT dùng chung không khóa (4 luồng: 150 ms → 121 ms, 1 s → 986 ms, 6 s + 0.4 s → 298 ms nước đầu); stack luồng 64 MB. Bench 5 ≈ 1.0 Mnps (1 luồng). Trận thử 4 luồng vs Homei v1: 2–0 (cả hai ván Homei v1 hết giờ: 512 ms và 296 ms > 150 ms — bản cũ quản lý thời gian kém, kết quả bậc thấp sẽ bị ảnh hưởng bởi timeout của Homei).
 
+- `2026-11-28` (chiều, người dùng cho phép chạy nặng ~2 giờ ngoài khung giờ): bậc thang + 2 gate + phát hành v1-1, v1-2. Bậc thang @150 ms, 1 luồng, 5 ván song song, khai cuộc `data/openings/ladder.txt` (60 startpos + 228 thế HvH ply 8–16):
+  - v1-0 vs Homei v1: 16–8 (12 thắng do Homei hết giờ) → trên bàn cờ thua.
+  - v1-1 vs Homei v1: **qua** 18–7 (9 do timeout); vs Homei v2: 105–94–1 sau 200 ván (36 do timeout) → **chưa qua**.
+  - v1-2: **qua Homei v2** (17–7) và **Homei v3** (19–5); vs **Homei v3-2 (mốc 1)**: 99–101 sau 200 ván (32 thắng do Homei hết giờ) → **chưa qua**.
+  - Self-play gen0 (`tools/gensfen.py`, v1-2, 20 000 nút/nước, 10 tiến trình, ~52 phút): **669 988 thế** (87 MB) trong `data/selfplay/gen0`.
+  - Nghiên cứu: 8 subagent đọc YaneuraOu (search; eval/learn/book/mate), Stockfish, nnue-pytorch, Fairy-Stockfish, Apery/elmo, Gikou/Bonanza, Pikafish/dlshogi → `reports/research/*.md`, tổng hợp ở `reports/2026-11-28_research_summary.md`.
+  - Các bản Homei đời 1–2 hay vượt giờ ở 150 ms (tới 2 s); kết quả các bậc này phải đọc cùng số ván thắng "trên bàn".
+
 ### Hàng đợi
-1. *(việc nhẹ)* Tăng tốc sinh nước hợp lệ (pin/evasion thay cho make-test), `bench` cố định để đo NPS.
+1. *(việc nặng, thứ 2)* Sinh dữ liệu self-play gen0 bằng `tools/gensfen.py --kijin release/Kijin_v1-2.exe --tag gen0 --procs 10 --nodes 20000` (định dạng `lppn|score|result`), dùng để Texel-tune HCE (`tools/texel_material.py` hiện chỉ có 17 588 thế → nhiễu) và làm gen0 cho NNUE.
+1b. *(việc nhẹ)* Bộ sinh nước thoát chiếu riêng có thoát sớm → phát hiện chiếu hết 1 nước rẻ ở qsearch (xem `reports/rejected.md`).
 2. *(việc nhẹ)* Mate search (mate-in-1/3 bằng thả quân chiếu, df-pn); check extension; SEE cho Đội; MoveOverhead riêng cho byoyomi (hiện 15 ms, nước byoyomi 0.4 s dùng 386 ms).
 3. *(việc nặng, thứ 2)* Bậc thang từ `v1` @150 ms, 4 luồng, Hash 256 (`/kijin-ladder`), sau đó vòng gate SPRT cho từng cải tiến.
 4. *(việc nặng)* Sinh dữ liệu self-play gen0 bằng HCE → NNUE gen1 (P3).

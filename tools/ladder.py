@@ -9,7 +9,7 @@ Usage: py -3.12 -I tools/ladder.py --kijin release/Kijin_v1-0.exe [--start v1] [
 import argparse, json, pathlib, subprocess, sys, time
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-RUNGS = ["v1", "v2", "v3", "v3-2", "v3-3", "v4", "v4-3", "v4-4", "v4-5", "v4-6_nnue"]
+RUNGS = ["v1", "v2", "v3", "v3-2", "v3-3", "v4", "v4-1", "v4-2", "v4-3", "v4-4", "v4-5", "v4-6_nnue"]
 
 
 def main():
