@@ -1,0 +1,87 @@
+// Kijin - Co Long Phuong engine. GPL-3.0.
+#pragma once
+#include <atomic>
+#include <chrono>
+#include <cstdint>
+#include <functional>
+#include <unordered_map>
+#include <vector>
+
+#include "core.h"
+
+namespace kijin {
+
+constexpr int VALUE_MATE = 30000;
+constexpr int VALUE_INF = 32000;
+constexpr int VALUE_MATE_BOUND = VALUE_MATE - 1000;
+constexpr int MAX_PLY = 128;
+
+int evaluate(const Position& pos);  // side-to-move relative
+int piece_value(int t);
+
+struct Limits {
+    int64_t movetime = -1;
+    int64_t time[2] = {-1, -1};
+    int64_t inc[2] = {0, 0};
+    int64_t period[2] = {0, 0};
+    bool infinite = false;
+    int depth = MAX_PLY - 8;
+    uint64_t nodes = 0;
+};
+
+struct TTEntry {
+    uint64_t key;
+    Move move;
+    int16_t score;
+    uint8_t depth;
+    uint8_t bound;  // 1 upper, 2 lower, 3 exact
+};
+
+struct SearchInfo {
+    int depth;
+    int score;
+    uint64_t nodes;
+    int64_t ms;
+    std::vector<Move> pv;
+};
+
+class Engine {
+public:
+    Engine();
+    void set_hash_mb(int mb);
+    void clear_hash();
+    void set_threads(int n) { threads_ = n; }
+    int64_t move_overhead_ms = 15;
+
+    // Root position and full game repetition counts (key -> occurrences, root included).
+    Position root;
+    std::unordered_map<uint64_t, int> game_counts;
+
+    std::atomic<bool> stop{false};
+    Move think(const Limits& lim, const std::function<void(const SearchInfo&)>& on_info, int* score_out = nullptr);
+
+private:
+    int search(int alpha, int beta, int depth, int ply, bool pv_node);
+    int qsearch(int alpha, int beta, int ply, int qdepth);
+    int occurrences(uint64_t key, int ply) const;
+    void check_time();
+    void tt_store(uint64_t key, Move m, int score, int depth, int bound, int ply);
+    TTEntry* tt_probe(uint64_t key);
+    std::vector<Move> extract_pv(Move first);
+
+    Position pos_;
+    std::vector<TTEntry> tt_;
+    uint64_t tt_mask_ = 0;
+    int threads_ = 1;
+    uint64_t keys_[MAX_PLY + 8];
+    Move killers_[MAX_PLY + 8][2];
+    int32_t history_[2][NSQ + NPT][NSQ];
+    uint64_t nodes_ = 0;
+    uint64_t node_limit_ = 0;
+    std::chrono::steady_clock::time_point start_;
+    int64_t hard_ms_ = 0;
+    bool time_limited_ = false;
+    Move root_best_ = MOVE_NONE;
+};
+
+}  // namespace kijin

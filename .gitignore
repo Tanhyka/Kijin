@@ -34,3 +34,4 @@ __pycache__/
 
 # local tool settings
 .claude/settings.local.json
+build-ref/
