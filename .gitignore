@@ -1,0 +1,36 @@
+# build outputs
+build/
+build-*/
+out/
+*.obj
+*.pdb
+*.ilk
+*.pgd
+*.pgc
+*.exe
+*.dll
+*.lib
+
+# big / generated data (never in git)
+*.nn
+*.pt
+*.ckpt
+*.clpbin
+*.bin
+*.npz
+data/selfplay/
+data/train/
+networks/
+release/
+games/
+opponents/
+external/
+reports/.clone.log
+
+# python
+__pycache__/
+*.pyc
+.venv/
+
+# local tool settings
+.claude/settings.local.json
