@@ -10,6 +10,9 @@
 #include <iostream>
 #include <sstream>
 #include <string>
+#include <cstdio>
+#include <unordered_map>
+#include <vector>
 
 #include "core.h"
 #include "search.h"
@@ -47,6 +50,31 @@ bool verify_node(Position& pos, std::string& why) {
     const std::string before = pos.lppn();
     const uint64_t k = pos.key;
     Undo u;
+    {
+        // staged generation must partition the full legal list; check-drops must contain every checking drop
+        MoveList b, d, c;
+        MoveList q;
+        pos.gen_legal(b, GEN_BOARD);
+        pos.gen_legal(d, GEN_DROPS);
+        pos.gen_legal(c, GEN_CHECK_DROPS);
+        pos.gen_legal(q, GEN_QUIET_DROPS);
+        if (b.n + d.n != ml.n || c.n + q.n != d.n) { why = "staged generation count mismatch"; return false; }
+        for (int i = 0; i < d.n; ++i) {
+            pos.make(d.m[i], u);
+            const bool chk = pos.in_check(pos.stm);
+            pos.unmake(u);
+            bool in_c = false;
+            for (int j = 0; j < c.n; ++j) in_c |= c.m[j] == d.m[i];
+            if (chk && !in_c) { why = "checking drop missing from GEN_CHECK_DROPS: " + move_tuple(d.m[i]); return false; }
+            if (chk != (pos.may_give_check(d.m[i]) && chk)) { why = "may_give_check false negative"; return false; }
+        }
+        for (int i = 0; i < b.n; ++i) {
+            pos.make(b.m[i], u);
+            const bool chk = pos.in_check(pos.stm);
+            pos.unmake(u);
+            if (chk && !pos.may_give_check(b.m[i])) { why = "may_give_check false negative: " + move_tuple(b.m[i]); return false; }
+        }
+    }
     for (int i = 0; i < ml.n; ++i) {
         pos.make(ml.m[i], u);
         if (pos.compute_key() != pos.key) { why = "key after make: " + move_tuple(ml.m[i]); return false; }
@@ -188,6 +216,67 @@ int main() {
             }
             double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
             std::cout << "bench nodes " << total << " ms " << uint64_t(ms) << " nps " << uint64_t(total / (ms / 1000.0 + 1e-9)) << std::endl;
+        } else if (cmd == "gensfen") {
+            // gensfen <games> <nodes> <seed> <outfile> [random_plies]
+            // Self-play data: one line per position "lppn|score|result", score from the side to
+            // move (search, cp), result from the side to move (1 win, 0 draw, -1 loss).
+            int games = 10, random_plies = 8;
+            uint64_t nodes = 20000, seed = 1;
+            std::string out;
+            is >> games >> nodes >> seed >> out >> random_plies;
+            FILE* fo = std::fopen(out.c_str(), "ab");
+            if (!fo) { std::cout << "error cannot open " << out << std::endl; continue; }
+            rng_state = seed * 0x9E3779B97F4A7C15ULL + 7;
+            Engine eng;
+            eng.set_hash_mb(16);
+            uint64_t written = 0;
+            for (int g = 0; g < games; ++g) {
+                Position p;
+                p.set_startpos();
+                eng.clear_hash();
+                std::unordered_map<uint64_t, int> counts;
+                counts[p.key] = 1;
+                struct Rec { std::string lppn; int score; int stm; };
+                std::vector<Rec> recs;
+                int result_cam = 0;  // +1 CAM wins, -1 XANH wins, 0 draw
+                for (int ply = 0; ply < 400; ++ply) {
+                    MoveList ml;
+                    p.gen_legal(ml);
+                    if (ml.n == 0) { result_cam = p.stm == CAM ? -1 : 1; break; }
+                    Move m;
+                    int score = 0;
+                    if (ply < random_plies + 4) {  // 4 prelude drops + random opening plies
+                        m = ml.m[rnd() % uint64_t(ml.n)];
+                    } else {
+                        eng.root = p;
+                        eng.game_counts = counts;
+                        Limits lim;
+                        lim.nodes = nodes;
+                        m = eng.think(lim, nullptr, &score);
+                        if (m == MOVE_NONE) { result_cam = p.stm == CAM ? -1 : 1; break; }
+                        if (std::abs(score) < VALUE_MATE_BOUND && !p.in_check(p.stm)) recs.push_back({p.lppn(), score, p.stm});
+                        if (std::abs(score) >= VALUE_MATE_BOUND) {  // adjudicate forced mates
+                            result_cam = (score > 0) == (p.stm == CAM) ? 1 : -1;
+                            break;
+                        }
+                    }
+                    Undo u;
+                    const int mover = p.stm;
+                    p.make(m, u);
+                    if (++counts[p.key] >= 3) {  // Dieu 4: the mover loses (Dieu 5 draw ignored here)
+                        result_cam = mover == CAM ? -1 : 1;
+                        break;
+                    }
+                }
+                for (const Rec& r : recs) {
+                    const int res = r.stm == CAM ? result_cam : -result_cam;
+                    std::fprintf(fo, "%s|%d|%d\n", r.lppn.c_str(), r.score, res);
+                    ++written;
+                }
+                std::fflush(fo);
+            }
+            std::fclose(fo);
+            std::cout << "gensfen done games=" << games << " positions=" << written << std::endl;
         } else if (cmd == "randpos" || cmd == "selfcheck") {
             int n = 100, maxply = 200;
             uint64_t seed = 1;

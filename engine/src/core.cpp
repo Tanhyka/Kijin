@@ -359,7 +359,7 @@ bool Position::attacked(int s, int by) const {
 
 // ---------------------------------------------------------------- move generation
 
-void Position::gen_pseudo(MoveList& ml) const {
+void Position::gen_pseudo(MoveList& ml, int what) const {
     const int us = stm, them = other(us);
     const BB empty = ~(occ[0] | occ[1]);
     BB own_drop;  // friendly squares that accept one more piece: no king, height < MAXH
@@ -373,6 +373,7 @@ void Position::gen_pseudo(MoveList& ml) const {
     const BB drop_ok = empty | own_drop;
 
     if (reserve_pending(us)) {
+        if (!(what & GEN_QUIET_DROPS)) return;  // prelude drops belong to the quiet-drop stage
         const int r = drop_row(us);
         for (int i = 0; i < 2; ++i) {
             if (!res[us][i]) continue;
@@ -383,17 +384,33 @@ void Position::gen_pseudo(MoveList& ml) const {
         return;
     }
 
-    for (int t = 0; t < NPT; ++t) {
-        if (!pris[us][t]) continue;
-        BB b = drop_ok;
-        while (b) {
-            int s = b.pop_lsb();
-            if (rotatable(t))
-                for (int f = 0; f < 4; ++f) ml.add(mk_move(MK_DROP, NO_SQ, s, t, f, 0));
-            else
-                ml.add(mk_move(MK_DROP, NO_SQ, s, t, init_facing(us), 0));
+    if (what & GEN_DROPS) {
+        const int k = ksq[them];
+        BB lines;  // squares on a rank/file/diagonal through the enemy king
+        if (k >= 0)
+            for (int d = 0; d < 8; ++d)
+                for (int i = 0; i < ray_len[d][k]; ++i) lines.set(ray_sq[d][k][i]);
+        const int dsel = what & GEN_DROPS;  // CHECK, QUIET or both
+        for (int t = 0; t < NPT; ++t) {
+            if (!pris[us][t]) continue;
+            if (rotatable(t)) {
+                for (int f = 0; f < 4; ++f) {
+                    BB b = drop_ok;
+                    const BB chk = k < 0 ? BB() : (is_slider(t) ? lines : rev_att[t][f][k]);
+                    if (dsel == GEN_CHECK_DROPS) b &= chk;
+                    else if (dsel == GEN_QUIET_DROPS) b &= ~chk;
+                    while (b) ml.add(mk_move(MK_DROP, NO_SQ, b.pop_lsb(), t, f, 0));
+                }
+            } else {
+                BB b = drop_ok;
+                const BB chk = k < 0 ? BB() : lines;
+                if (dsel == GEN_CHECK_DROPS) b &= chk;
+                else if (dsel == GEN_QUIET_DROPS) b &= ~chk;
+                while (b) ml.add(mk_move(MK_DROP, NO_SQ, b.pop_lsb(), t, init_facing(us), 0));
+            }
         }
     }
+    if (!(what & GEN_BOARD)) return;
 
     BB mine = occ[us];
     while (mine) {
@@ -437,9 +454,9 @@ void Position::gen_pseudo(MoveList& ml) const {
     }
 }
 
-void Position::gen_legal(MoveList& ml) {
+void Position::gen_legal(MoveList& ml, int what) {
     MoveList pseudo;
-    gen_pseudo(pseudo);
+    gen_pseudo(pseudo, what);
     ml.n = 0;
     const int us = stm;
     const bool chk = in_check(us);

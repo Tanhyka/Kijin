@@ -273,115 +273,130 @@ int Worker::search(int alpha, int beta, int depth, int ply, bool pv_node) {
         if (s >= beta) return s >= VALUE_MATE_BOUND ? beta : s;
     }
 
-    MoveList ml;
-    pos_.gen_legal(ml);
-    if (ml.n == 0) return -VALUE_MATE + ply;  // checkmate or PAT: side to move loses
-
-    int sc[4096];
-    for (int i = 0; i < ml.n; ++i) {
-        const Move m = ml.m[i];
-        int s;
-        if (m == tt_move) s = 1 << 30;
-        else {
-            const int k = mv_kind(m), d = mv_dst(m);
-            if ((k == MK_SINGLE || k == MK_TEAM) && pos_.h[d] && pc(pos_.top(d)) != us)
-                s = (1 << 28) + stack_value(pos_, d) * 16 - piece_value(mv_ptype(m));
-            else if (m == killers_[ply][0]) s = (1 << 27) + 2;
-            else if (m == killers_[ply][1]) s = (1 << 27) + 1;
-            else if (k == MK_DROP) s = history_[us][NSQ + mv_ptype(m)][d];
-            else s = history_[us][mv_src(m)][d] - (mv_rot(m) ? 8 : 0);
-        }
-        sc[i] = s;
-    }
-
     const int orig_alpha = alpha;
-    int best = -VALUE_INF, move_count = 0, non_rep = 0;
+    int best = -VALUE_INF, move_count = 0, non_rep = 0, legal_total = 0;
     Move best_move = MOVE_NONE;
     Undo u;
-    // Ordering: pick the best of the remaining moves lazily for the first few (most nodes cut or
-    // prune early), then sort the rest once - drop-heavy nodes have thousands of moves.
+    bool cut = false;
+    // Staged generation: board moves, then drops (drops first if the TT move is a drop). When every
+    // quiet non-checking drop would be pruned anyway, only drops that may give check are generated.
+    // phase A = board moves + drops that may check; phase B = quiet drops (A first unless the TT move is a quiet drop)
+    const bool drops_first = tt_move != MOVE_NONE && mv_kind(tt_move) == MK_DROP && !pos_.may_give_check(tt_move);
+    MoveList ml;
     uint64_t keyed[4096];
-    for (int i = 0; i < ml.n; ++i) keyed[i] = (uint64_t(uint32_t(sc[i] + (1 << 30))) << 32) | ml.m[i];
     constexpr int LAZY = 6;
-    for (int i = 0; i < ml.n; ++i) {
-        if (i < LAZY) {
-            int bi = i;
-            for (int j = i + 1; j < ml.n; ++j)
-                if (keyed[j] > keyed[bi]) bi = j;
-            std::swap(keyed[i], keyed[bi]);
-        } else if (i == LAZY) {
-            std::sort(keyed + i, keyed + ml.n, [](uint64_t x, uint64_t y) { return x > y; });
+    for (int phase = 0; phase < 2 && !cut; ++phase) {
+        const bool board_phase = (phase == 0) != drops_first;
+        int what = board_phase ? (GEN_BOARD | GEN_CHECK_DROPS) : GEN_QUIET_DROPS;
+        if (!board_phase && !pv_node && !in_check && move_count > 0 && std::abs(alpha) < VALUE_MATE_BOUND &&
+            ((depth <= 5 && move_count >= 3 + depth * depth * 2) || (depth <= 3 && static_eval + 120 + 130 * depth <= alpha))) {
+            // every quiet drop would be pruned: skip generating them
+            for (int t = 0; t < NPT; ++t)
+                if (pos_.pris[us][t]) { ++non_rep; break; }  // pruned legal drops exist
+            continue;
         }
-        const Move m = Move(keyed[i] & 0xFFFFFFFF);
-        const int d = mv_dst(m);
-        const bool capture = (mv_kind(m) == MK_SINGLE || mv_kind(m) == MK_TEAM) && pos_.h[d] && pc(pos_.top(d)) != us;
+        pos_.gen_legal(ml, what);
+        legal_total += ml.n;
+        int sc[4096];
+        for (int i = 0; i < ml.n; ++i) {
+            const Move m = ml.m[i];
+            int s;
+            if (m == tt_move) s = 1 << 30;
+            else {
+                const int k = mv_kind(m), d = mv_dst(m);
+                if ((k == MK_SINGLE || k == MK_TEAM) && pos_.h[d] && pc(pos_.top(d)) != us)
+                    s = (1 << 28) + stack_value(pos_, d) * 16 - piece_value(mv_ptype(m));
+                else if (m == killers_[ply][0]) s = (1 << 27) + 2;
+                else if (m == killers_[ply][1]) s = (1 << 27) + 1;
+                else if (k == MK_DROP) s = history_[us][NSQ + mv_ptype(m)][d] + (pos_.may_give_check(m) ? (1 << 26) : 0);
+                else s = history_[us][mv_src(m)][d] - (mv_rot(m) ? 8 : 0);
+            }
+            sc[i] = s;
+        }
 
-        const bool quiet = !capture && m != tt_move && m != killers_[ply][0] && m != killers_[ply][1];
-        const bool maybe_check = pos_.may_give_check(m);
-        // late-move and futility pruning of quiet, non-checking moves near the leaves
-        if (!pv_node && !in_check && move_count > 0 && quiet && !maybe_check && std::abs(alpha) < VALUE_MATE_BOUND) {
-            const bool lmp = depth <= 5 && move_count >= 3 + depth * depth * 2;
-            const bool futile = depth <= 3 && static_eval + 120 + 130 * depth <= alpha;
-            if (lmp || futile) {
-                ++non_rep;  // a legal alternative exists (repetition status not needed for pruning)
+        for (int i = 0; i < ml.n; ++i) keyed[i] = (uint64_t(uint32_t(sc[i] + (1 << 30))) << 32) | ml.m[i];
+        for (int i = 0; i < ml.n; ++i) {
+            if (i < LAZY) {
+                int bi = i;
+                for (int j = i + 1; j < ml.n; ++j)
+                    if (keyed[j] > keyed[bi]) bi = j;
+                std::swap(keyed[i], keyed[bi]);
+            } else if (i == LAZY) {
+                std::sort(keyed + i, keyed + ml.n, [](uint64_t x, uint64_t y) { return x > y; });
+            }
+            const Move m = Move(keyed[i] & 0xFFFFFFFF);
+            const int d = mv_dst(m);
+            const bool capture = (mv_kind(m) == MK_SINGLE || mv_kind(m) == MK_TEAM) && pos_.h[d] && pc(pos_.top(d)) != us;
+
+            const bool quiet = !capture && m != tt_move && m != killers_[ply][0] && m != killers_[ply][1];
+            const bool maybe_check = pos_.may_give_check(m);
+            // late-move and futility pruning of quiet, non-checking moves near the leaves
+            if (!pv_node && !in_check && move_count > 0 && quiet && !maybe_check && std::abs(alpha) < VALUE_MATE_BOUND) {
+                const bool lmp = depth <= 5 && move_count >= 3 + depth * depth * 2;
+                const bool futile = depth <= 3 && static_eval + 120 + 130 * depth <= alpha;
+                if (lmp || futile) {
+                    ++non_rep;  // a legal alternative exists (repetition status not needed for pruning)
+                    continue;
+                }
+            }
+
+            pos_.make(m, u);
+            if (occurrences(pos_.key, ply) >= 3) {
+                pos_.unmake(u);
+                const int s = -VALUE_MATE + ply + 1;  // Thien Nhat Thu: mover loses
+                if (s > best) {
+                    best = s;
+                    best_move = m;
+                }
                 continue;
             }
-        }
-
-        pos_.make(m, u);
-        if (occurrences(pos_.key, ply) >= 3) {
+            const bool gives_check = maybe_check && pos_.in_check(pos_.stm);
+            ++non_rep;
+            ++move_count;
+            keys_[ply + 1] = pos_.key;
+            const int new_depth = depth - 1 + (gives_check && ply < 2 * depth + 4 ? 1 : 0);
+            int s;
+            if (move_count == 1) {
+                s = -search(-beta, -alpha, new_depth, ply + 1, pv_node);
+            } else {
+                int r = 0;
+                if (depth >= 3 && move_count > 2 && quiet && !in_check) {
+                    r = LMR[std::min(depth, 63)][std::min(move_count, 255)];
+                    if (pv_node) --r;
+                    if (gives_check) --r;
+                    r = std::clamp(r, 0, new_depth - 1);
+                }
+                s = -search(-alpha - 1, -alpha, new_depth - r, ply + 1, false);
+                if (s > alpha && r > 0) s = -search(-alpha - 1, -alpha, new_depth, ply + 1, false);
+                if (s > alpha && s < beta && pv_node) s = -search(-beta, -alpha, new_depth, ply + 1, true);
+            }
             pos_.unmake(u);
-            const int s = -VALUE_MATE + ply + 1;  // Thien Nhat Thu: mover loses
+            if (KIJIN_STOPPED()) return 0;
+
             if (s > best) {
                 best = s;
                 best_move = m;
-            }
-            continue;
-        }
-        const bool gives_check = maybe_check && pos_.in_check(pos_.stm);
-        ++non_rep;
-        ++move_count;
-        keys_[ply + 1] = pos_.key;
-        const int new_depth = depth - 1 + (gives_check && ply < 2 * depth + 4 ? 1 : 0);
-        int s;
-        if (move_count == 1) {
-            s = -search(-beta, -alpha, new_depth, ply + 1, pv_node);
-        } else {
-            int r = 0;
-            if (depth >= 3 && move_count > 2 && quiet && !in_check) {
-                r = LMR[std::min(depth, 63)][std::min(move_count, 255)];
-                if (pv_node) --r;
-                if (gives_check) --r;
-                r = std::clamp(r, 0, new_depth - 1);
-            }
-            s = -search(-alpha - 1, -alpha, new_depth - r, ply + 1, false);
-            if (s > alpha && r > 0) s = -search(-alpha - 1, -alpha, new_depth, ply + 1, false);
-            if (s > alpha && s < beta && pv_node) s = -search(-beta, -alpha, new_depth, ply + 1, true);
-        }
-        pos_.unmake(u);
-        if (KIJIN_STOPPED()) return 0;
-
-        if (s > best) {
-            best = s;
-            best_move = m;
-            if (s > alpha) {
-                alpha = s;
-                if (ply == 0) root_best = m;
-                if (s >= beta) {
-                    if (!capture) {
-                        if (killers_[ply][0] != m) {
-                            killers_[ply][1] = killers_[ply][0];
-                            killers_[ply][0] = m;
+                if (s > alpha) {
+                    alpha = s;
+                    if (ply == 0) root_best = m;
+                    if (s >= beta) {
+                        if (!capture) {
+                            if (killers_[ply][0] != m) {
+                                killers_[ply][1] = killers_[ply][0];
+                                killers_[ply][0] = m;
+                            }
+                            const int from = mv_kind(m) == MK_DROP ? NSQ + mv_ptype(m) : mv_src(m);
+                            int& hv = history_[us][from][d];
+                            hv = std::min(hv + depth * depth, 1 << 20);
                         }
-                        const int from = mv_kind(m) == MK_DROP ? NSQ + mv_ptype(m) : mv_src(m);
-                        int& hv = history_[us][from][d];
-                        hv = std::min(hv + depth * depth, 1 << 20);
+                        cut = true;
+                        break;
                     }
-                    break;
                 }
             }
         }
     }
+    if (legal_total == 0) return -VALUE_MATE + ply;  // checkmate or PAT: side to move loses
     if (non_rep == 0) {
         best = 0;  // Thien Nhat Hoa: every legal move repeats a 3rd time
         if (ply == 0) root_best = best_move;

@@ -28,6 +28,8 @@ constexpr int pt(Piece p) { return p & 7; }
 constexpr int pc(Piece p) { return (p >> 3) & 1; }
 constexpr int pf(Piece p) { return p >> 4; }
 
+enum GenWhat : int { GEN_BOARD = 1, GEN_CHECK_DROPS = 2, GEN_QUIET_DROPS = 4, GEN_DROPS = 6, GEN_ALL = 7 };
+
 enum MKind : int { MK_SINGLE = 0, MK_TEAM = 1, MK_ROTATE = 2, MK_DROP = 3 };
 
 // Move layout: dst 0-6 | src 7-13 | kind 14-15 | ptype 16-18 | facing 19-20 | rot 21-22 | reserve 23
@@ -93,8 +95,10 @@ public:
     bool attacked(int s, int by) const;
     bool in_check(int c) const { return ksq[c] >= 0 && attacked(ksq[c], other(c)); }
 
-    void gen_pseudo(MoveList& ml) const;
-    void gen_legal(MoveList& ml);
+    // what: GEN_BOARD (single/team/rotate), GEN_CHECK_DROPS (drops that may give check - a superset
+    // of checking drops), GEN_QUIET_DROPS (the other drops); GEN_DROPS = both. Default: everything.
+    void gen_pseudo(MoveList& ml, int what = GEN_ALL) const;
+    void gen_legal(MoveList& ml, int what = GEN_ALL);
     void make(Move m, Undo& u);
     void unmake(const Undo& u);
     // Cheap superset test: false means the move certainly does not give check.
