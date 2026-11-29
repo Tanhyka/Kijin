@@ -30,6 +30,23 @@ Kijin xây từ đầu, không dựa vào Homei hay Ryuugin. Đòn bẩy chính 
 
 ## 3. Quy trình (cập nhật 2026-11-30)
 
+**Kế hoạch 1 tuần (T2 30/11 → CN 06/12/2026), chờ người dùng duyệt từng lô việc nặng:**
+
+Thực tế cần nói rõ trước: Kijin v1-2 hiện ngang Homei v3 (qua v3, chưa qua v3-2). Homei_v4-6_nnue cách khoảng 900 Elo theo bảng ước tính, không thể vượt trong 1 tuần bằng HCE. Tuần này mục tiêu là **vượt Homei v3-2 (mốc 1)** và đo được tiến độ mốc 2. Vượt v4-6 cần NNUE và nhiều ngày dữ liệu, nằm ở tuần sau.
+
+Ngân sách máy: việc nặng chỉ trong khung T2–T6, 00:01–18:00 (tối đa ~90 giờ máy/tuần, 10 luồng + GPU). Cuối tuần chỉ làm việc nhẹ trừ khi bạn duyệt vượt khung.
+
+| Ngày | Việc nhẹ (code, audit) | Việc nặng (cần duyệt lô) | Đầu ra |
+| :--- | :--- | :--- | :--- |
+| T2 30/11 | mate1ply rẻ (Bonanza trước); lọc root bằng qsearch; null-move mate threat | gate v1-3 vs v1-2 (SPRT, 150 ms) | `Kijin_v1-3` nếu H1 |
+| T3 01/12 | SEE đúng cho chồng; continuation history (ply −1/−2/−4/−6, có hướng) | gate v1-4 vs v1-3; bậc thang từ v3-2 | kết quả v3-2 |
+| T4 02/12 | fit sigmoid K trên `data/selfplay/gen0` (Texel); elmo-tune HCE nhỏ | gate HCE đã tune | `Kijin_v1-5` nếu H1 |
+| T5 03/12 | pruning nông (LMP, history, futility, SEE quiet) + LMR 1/1024 có chặn `moveCount` | gate; bậc thang lại v3-2 | báo cáo tuần, quyết định mốc 1 |
+| T6 04/12 | correction history; singular extension | gate; nếu đã qua v3-2: bậc thang v3-3 → v4 | cập nhật bảng bậc thang |
+| T7–CN 05–06/12 | viết báo cáo, audit luật cuối, chuẩn bị tuần 2 | chỉ khi bạn duyệt vượt khung | `reports/2026-12-06_tuan1.md` |
+
+Điều kiện chuyển: mỗi ngày sau khi chạy, mình báo ngay kết quả SPRT và bậc thang (đã trừ ván Homei hết giờ). Bản nào không qua H1 bị bỏ và ghi vào `reports/rejected.md`. Nếu T5 vẫn chưa qua v3-2, tuần 2 sẽ tập trung vào lượng giá, không mở rộng sang NNUE.
+
 **Nguyên tắc vận hành:** không còn lịch tự động (tác vụ `kijin-daily-run` đã tắt). Mọi việc nặng (self-play, bậc thang, SPRT, huấn luyện, trận dài) chỉ chạy khi người dùng yêu cầu trực tiếp. Việc nhẹ (đọc, viết code, build, perft, audit luật) làm được bất cứ lúc nào. Khung giờ `tools/window.py` vẫn là trần an toàn khi chạy việc nặng: thứ 2–6, 00:01–18:00; tối đa 10 luồng + GPU; ≤ 40 GB.
 
 **Vòng lặp mỗi thay đổi (1 thay đổi = 1 lần kiểm định):**
