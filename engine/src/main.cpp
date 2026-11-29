@@ -5,6 +5,7 @@
 //   randpos <n> <seed> <maxply>  -> n LPPN lines from random playouts (self-checks hash/undo)
 //   selfcheck <n> <seed> <maxply> -> random playouts verifying incremental key and unmake
 //   quit
+#include <algorithm>
 #include <chrono>
 #include <cstdint>
 #include <iostream>
@@ -42,8 +43,63 @@ Move find_tuple(Position& pos, const std::string& tuple) {
     return MOVE_NONE;
 }
 
+struct MateStats {
+    uint64_t nodes = 0, check_children = 0, mated_children = 0, mate_nodes = 0;
+};
+MateStats mstats;
+
+// has_evasion vs gen_legal on this node (if in check) and on every checking child; mate1ply vs
+// brute force (some legal move leaves the opponent in check with no legal move).
+bool verify_mate1(Position& pos, std::string& why) {
+    ++mstats.nodes;
+    MoveList ml;
+    pos.gen_legal(ml);
+    const std::string before = pos.lppn();
+    if (pos.in_check(pos.stm) && pos.has_evasion() != (ml.n > 0)) { why = "has_evasion mismatch (node)"; return false; }
+    Undo u;
+    bool brute = false;
+    for (int i = 0; i < ml.n; ++i) {
+        pos.make(ml.m[i], u);
+        if (pos.in_check(pos.stm)) {
+            ++mstats.check_children;
+            MoveList ev;
+            pos.gen_legal(ev);
+            const bool he = pos.has_evasion();
+            if (he != (ev.n > 0)) {
+                why = "has_evasion mismatch after " + move_tuple(ml.m[i]) + " child " + pos.lppn();
+                pos.unmake(u);
+                return false;
+            }
+            if (ev.n == 0) { brute = true; ++mstats.mated_children; }
+        }
+        pos.unmake(u);
+    }
+    if (pos.lppn() != before) { why = "has_evasion changed the position"; return false; }
+    if (pos.in_check(pos.stm)) return true;
+    const Move m = pos.mate1ply();
+    if (pos.lppn() != before) { why = "mate1ply changed the position"; return false; }
+    if (brute) ++mstats.mate_nodes;
+    if ((m != MOVE_NONE) != brute) {
+        why = std::string("mate1ply ") + (brute ? "missed a mate" : "false mate " + move_tuple(m));
+        return false;
+    }
+    if (m != MOVE_NONE) {
+        bool legal = false;
+        for (int i = 0; i < ml.n; ++i) legal |= ml.m[i] == m;
+        if (!legal) { why = "mate1ply returned an illegal move " + move_tuple(m); return false; }
+        pos.make(m, u);
+        MoveList ev;
+        pos.gen_legal(ev);
+        const bool ok = pos.in_check(pos.stm) && ev.n == 0;
+        pos.unmake(u);
+        if (!ok) { why = "mate1ply move does not mate " + move_tuple(m); return false; }
+    }
+    return true;
+}
+
 // Verifies the incremental key, then make/unmake round trip for every legal move.
 bool verify_node(Position& pos, std::string& why) {
+    if (!verify_mate1(pos, why)) return false;
     if (pos.compute_key() != pos.key) { why = "incremental key mismatch"; return false; }
     MoveList ml;
     pos.gen_legal(ml);
@@ -84,8 +140,9 @@ bool verify_node(Position& pos, std::string& why) {
     return true;
 }
 
-void random_walk(int n, uint64_t seed, int maxply, bool emit, bool check) {
+void random_walk(int n, uint64_t seed, int maxply, bool emit, bool check, bool mate_only = false) {
     rng_state = seed * 0x9E3779B97F4A7C15ULL + 1;
+    mstats = MateStats();
     int produced = 0, games = 0;
     Position pos;
     while (produced < n) {
@@ -97,7 +154,7 @@ void random_walk(int n, uint64_t seed, int maxply, bool emit, bool check) {
             pos.gen_legal(ml);
             if (check) {
                 std::string why;
-                if (!verify_node(pos, why)) {
+                if (!(mate_only ? verify_mate1(pos, why) : verify_node(pos, why))) {
                     std::cout << "FAIL " << why << " at " << pos.lppn() << std::endl;
                     return;
                 }
@@ -117,7 +174,10 @@ void random_walk(int n, uint64_t seed, int maxply, bool emit, bool check) {
             pos.make(m, u);
         }
     }
-    if (check) std::cout << "OK nodes=" << produced << " games=" << games << std::endl;
+    if (check)
+        std::cout << "OK nodes=" << produced << " games=" << games << " mate1: checked=" << mstats.nodes
+                  << " check_children=" << mstats.check_children << " mated_children=" << mstats.mated_children
+                  << " mate_nodes=" << mstats.mate_nodes << " mismatches=0" << std::endl;
 }
 
 }  // namespace
@@ -277,12 +337,25 @@ int main() {
             }
             std::fclose(fo);
             std::cout << "gensfen done games=" << games << " positions=" << written << std::endl;
-        } else if (cmd == "randpos" || cmd == "selfcheck") {
+        } else if (cmd == "randpos" || cmd == "selfcheck" || cmd == "mate1check") {
+            // mate1check: only the has_evasion / mate1ply brute-force comparison
             int n = 100, maxply = 200;
             uint64_t seed = 1;
             is >> n >> seed >> maxply;
-            random_walk(n, seed, maxply, cmd == "randpos", cmd == "selfcheck");
+            random_walk(n, seed, maxply, cmd == "randpos", cmd != "randpos", cmd == "mate1check");
             if (cmd == "randpos") std::cout << "end" << std::endl;
+        } else if (cmd == "mate1") {
+            // mate1 [iterations]: mate-in-one on the current position, with time per call
+            int iters = 100000;
+            is >> iters;
+            if (pos.in_check(pos.stm)) { std::cout << "error in check" << std::endl; continue; }
+            Move m = pos.mate1ply();
+            auto t0 = std::chrono::steady_clock::now();
+            uint64_t sink = 0;
+            for (int i = 0; i < iters; ++i) sink += pos.mate1ply();
+            double us = std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - t0).count();
+            std::cout << "mate1 " << (m == MOVE_NONE ? std::string("none") : move_tuple(m)) << " us_per_call "
+                      << us / std::max(1, iters) << " (" << (sink & 1) << ")" << std::endl;
         } else {
             std::cout << "error unknown command" << std::endl;
         }

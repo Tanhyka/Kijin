@@ -770,9 +770,285 @@ bool Position::may_give_check(Move m) const {
         f = (pf(p) + mv_rot(m)) & 3;
         // discovered check: the source square may be vacated (or its top may change)
         if (aligned(s)) return true;
+        // a single move off a stack reveals the piece below, which may be a stepper / jumper
+        if (kind == MK_SINGLE && h[s] > 1) {
+            const Piece b = stk[s][h[s] - 2];
+            const int bt = pt(b);
+            if (!is_slider(bt) && step_att[bt][rotatable(bt) ? pf(b) : 0][s].test(k)) return true;
+        }
     }
     if (is_slider(t)) return aligned(d);
     return step_att[t][rotatable(t) ? f : 0][d].test(k);
+}
+
+// ---------------------------------------------------------------- evasion test / mate in one
+
+namespace {
+// Direction index (0..7) from a towards b, or -1 if a == b or they share no line.
+int dir_between(int a, int b) {
+    const int dr = b / 9 - a / 9, dc = b % 9 - a % 9;
+    if ((dr == 0 && dc == 0) || (dr != 0 && dc != 0 && dr != dc && dr != -dc)) return -1;
+    const int sr = (dr > 0) - (dr < 0), sc = (dc > 0) - (dc < 0);
+    for (int d = 0; d < 8; ++d)
+        if (DR[d] == sr && DC[d] == sc) return d;
+    return -1;
+}
+// Slide directions of a slider type: [d0, d1].
+void slide_dirs(int t, int f, int& d0, int& d1) {
+    if (t == XA) d0 = d1 = f;
+    else if (t == LONG) { d0 = 0; d1 = 3; }
+    else { d0 = 4; d1 = 7; }
+}
+}  // namespace
+
+BB Position::attackers_to(int s, int by) const {
+    static constexpr int STEPPERS[5] = {VUONG, TUONG, SI, KI, BINH};
+    BB out;
+    for (int t : STEPPERS)
+        for (int f = 0; f < 4; ++f) out |= bp[mkpiece(t, by, f)] & rev_att[t][f][s];
+    for (int d = 0; d < 8; ++d)
+        for (int i = 0; i < ray_len[d][s]; ++i) {
+            const int q = ray_sq[d][s][i];
+            if (!h[q]) continue;
+            const Piece p = top(q);
+            if (pc(p) == by) {
+                const int t = pt(p);
+                if (d < 4 ? (t == LONG || (t == XA && pf(p) == ((d + 2) & 3))) : t == PHUONG) out.set(q);
+            }
+            break;
+        }
+    return out;
+}
+
+bool Position::attacked_x(int s, int by, int x) const {
+    static constexpr int STEPPERS[5] = {VUONG, TUONG, SI, KI, BINH};
+    for (int t : STEPPERS)
+        for (int f = 0; f < 4; ++f)
+            if (bp[mkpiece(t, by, f)] & rev_att[t][f][s]) return true;
+    for (int d = 0; d < 8; ++d)
+        for (int i = 0; i < ray_len[d][s]; ++i) {
+            const int q = ray_sq[d][s][i];
+            if (!h[q] || q == x) continue;
+            const Piece p = top(q);
+            if (pc(p) == by) {
+                const int t = pt(p);
+                if (d < 4 ? (t == LONG || (t == XA && pf(p) == ((d + 2) & 3))) : t == PHUONG) return true;
+            }
+            break;
+        }
+    return false;
+}
+
+bool Position::has_evasion() {
+    const int us = stm, them = other(us), k = ksq[us];
+    const BB chk = k >= 0 ? attackers_to(k, them) : BB();
+    if (!chk) {  // precondition violated (not in check): exact fallback
+        MoveList ml;
+        gen_legal(ml);
+        return ml.n > 0;
+    }
+    const bool single = chk.popcount() == 1;
+    const int c = single ? chk.lsb() : -1;
+    BB betw;  // empty squares strictly between our king and a sliding checker
+    if (single && is_slider(pt(top(c)))) {
+        const int d = dir_between(k, c);
+        for (int i = 0; ray_sq[d][k][i] != c; ++i) betw.set(ray_sq[d][k][i]);
+    }
+    if (reserve_pending(us)) {
+        // prelude: only reserve drops on our drop row; such a drop helps only by interposing
+        BB b = betw;
+        while (b)
+            if (b.pop_lsb() / 9 == drop_row(us)) return true;
+        return false;
+    }
+    // 1. king moves (never onto own pieces, never onto the enemy king)
+    BB kt = step_att[VUONG][0][k] & ~occ[us];
+    while (kt) {
+        const int d = kt.pop_lsb();
+        if (d != ksq[them] && !attacked_x(d, them, k)) return true;
+    }
+    if (!single) return false;
+    // 2. drop on an interposition square: a drop never exposes the king
+    if (betw)
+        for (int t = 1; t < NPT; ++t)
+            if (pris[us][t]) return true;
+    // 3. board move capturing the checker or interposing
+    BB tgt = betw;
+    if (c != ksq[them]) tgt.set(c);
+    Undo u;
+    while (tgt) {
+        const int q = tgt.pop_lsb();
+        BB att = attackers_to(q, us);
+        att.reset(k);
+        while (att) {
+            const int s = att.pop_lsb();
+            // a single move off a stack leaves s occupied; a source off every king line uncovers nothing
+            if (h[s] > 1 || dir_between(k, s) < 0) return true;
+            make(mk_move(MK_SINGLE, s, q, pt(top(s)), 0, 0), u);
+            const bool ok = !in_check(us);
+            unmake(u);
+            if (ok) return true;
+        }
+    }
+    return false;
+}
+
+Move Position::mate1ply() {
+    const int us = stm, them = other(us), k = ksq[them];
+    if (k < 0) return MOVE_NONE;
+    Undo u;
+    auto mates = [&](Move m) {
+        make(m, u);
+        const bool ok = in_check(them) && !in_check(us) && !has_evasion();
+        unmake(u);
+        return ok;
+    };
+    if (reserve_pending(us)) {
+        MoveList ml;
+        gen_pseudo(ml, GEN_QUIET_DROPS);  // prelude drops
+        for (int i = 0; i < ml.n; ++i)
+            if (may_give_check(ml.m[i]) && mates(ml.m[i])) return ml.m[i];
+        return MOVE_NONE;
+    }
+
+    // Free king squares now: neighbours of k without an enemy (to us: their own) piece or our king,
+    // not attacked by us. A drop only adds the dropped piece's attacks (and may block our rays), and
+    // only the dropped piece can x-ray through k, so if a free square stays uncovered by the dropped
+    // piece the king escapes. Valid only if the opponent is not already in check.
+    BB freeb;
+    bool any_pris = false;
+    for (int t = 1; t < NPT; ++t) any_pris |= pris[us][t] != 0;
+    if (any_pris && !attacked(k, us)) {
+        BB nb = step_att[VUONG][0][k] & ~occ[them];
+        while (nb) {
+            const int n = nb.pop_lsb();
+            if (n != ksq[us] && !attacked(n, us)) freeb.set(n);
+        }
+    }
+    auto droppable = [&](int s) {
+        return !h[s] || (pc(top(s)) == us && pt(top(s)) != VUONG && h[s] < MAXH);
+    };
+
+    // 1. drops (exact checking squares per type and facing)
+    for (int t = 1; t < NPT; ++t) {
+        if (!pris[us][t]) continue;
+        const bool rot = rotatable(t);
+        for (int fi = 0; fi < (rot ? 4 : 1); ++fi) {
+            const int f = rot ? fi : init_facing(us);
+            BB cand;
+            int d0 = 0, d1 = -1;
+            if (is_slider(t)) {
+                slide_dirs(t, f, d0, d1);
+                for (int d = d0; d <= d1; ++d) {
+                    const int rd = d < 4 ? (d + 2) & 3 : 11 - d;  // opposite direction (4<->7, 5<->6)
+                    for (int i = 0; i < ray_len[rd][k]; ++i) {
+                        const int q = ray_sq[rd][k][i];
+                        if (droppable(q)) cand.set(q);
+                        if (h[q]) break;
+                    }
+                }
+            } else {
+                BB b = rev_att[t][f][k];
+                while (b) {
+                    const int q = b.pop_lsb();
+                    if (droppable(q)) cand.set(q);
+                }
+            }
+            while (cand) {
+                const int s = cand.pop_lsb();
+                BB cover;
+                if (is_slider(t)) {
+                    for (int d = d0; d <= d1; ++d)
+                        for (int i = 0; i < ray_len[d][s]; ++i) {
+                            const int q = ray_sq[d][s][i];
+                            cover.set(q);
+                            if (h[q] && q != k) break;  // x-ray through the king
+                        }
+                } else {
+                    cover = step_att[t][rot ? f : 0][s];
+                }
+                if (freeb & ~cover) continue;
+                const Move m = mk_move(MK_DROP, NO_SQ, s, t, f, 0);
+                if (mates(m)) return m;
+            }
+        }
+    }
+
+    // 2. board moves (single / team / rotate) that may give check, generated per piece:
+    //    direct check by the moved top piece, discovered check by vacating s (team, or single from
+    //    a lone piece), or check by the piece revealed under a stack (single off a stack).
+    auto clear_between = [&](int a, int b, int d) {  // squares strictly between a and b (dir d) empty
+        for (int i = 0; ray_sq[d][a][i] != b; ++i)
+            if (h[ray_sq[d][a][i]]) return false;
+        return true;
+    };
+    // does a slider (type t, facing f) on a line square s, with a clear path, hit k along direction ds (s -> k)?
+    auto slider_hits = [](int t, int f, int ds) {
+        return ds < 4 ? (t == LONG || (t == XA && f == ds)) : t == PHUONG;
+    };
+    BB mine = occ[us];
+    while (mine) {
+        const int s = mine.pop_lsb();
+        const Piece p = top(s);
+        const int t = pt(p), f0 = pf(p);
+        const bool rot = rotatable(t), stack = h[s] > 1;
+        const int dk = dir_between(k, s);  // k -> s
+        const bool line_clear = dk >= 0 && clear_between(k, s, dk);
+        const int ds = dk < 0 ? -1 : (dk < 4 ? (dk + 2) & 3 : 11 - dk);  // s -> k
+        bool disc = false;  // vacating s opens one of our sliders onto k
+        if (line_clear)
+            for (int i = 0; i < ray_len[dk][s]; ++i) {
+                const int q = ray_sq[dk][s][i];
+                if (!h[q]) continue;
+                const Piece b = top(q);
+                disc = pc(b) == us && slider_hits(pt(b), pf(b), ds);
+                break;
+            }
+        bool reveal = false;  // single off a stack: the piece below checks from s
+        if (stack) {
+            const Piece b = stk[s][h[s] - 2];
+            const int bt = pt(b);
+            reveal = is_slider(bt) ? line_clear && slider_hits(bt, pf(b), ds)
+                                   : step_att[bt][rotatable(bt) ? pf(b) : 0][s].test(k);
+        }
+        auto direct = [&](int d, int f) {  // the top piece on d with facing f may attack k
+            if (!is_slider(t)) return step_att[t][rot ? f : 0][d].test(k);
+            const int dd = dir_between(d, k);
+            return dd >= 0 && slider_hits(t, f, dd);
+        };
+        static constexpr int ROTS[3] = {0, 1, 3};
+        const int nrot = rot ? 3 : 1;
+        BB tg = targets(s);
+        while (tg) {
+            const int d = tg.pop_lsb();
+            bool own = false;
+            if (h[d]) {
+                if (pc(top(d)) == us) own = true;
+                else if (d == ksq[them]) continue;
+            }
+            const bool single_ok = !own || (!stack && t != VUONG && pt(top(d)) != VUONG && h[d] < MAXH);
+            const bool team_ok = stack && !own;
+            for (int ri = 0; ri < nrot; ++ri) {
+                const int r = ROTS[ri];
+                const bool dir = direct(d, (f0 + r) & 3);
+                if (single_ok && (dir || reveal || (disc && !stack))) {
+                    const Move m = mk_move(MK_SINGLE, s, d, t, 0, r);
+                    if (mates(m)) return m;
+                }
+                if (team_ok && (dir || disc)) {
+                    const Move m = mk_move(MK_TEAM, s, d, t, 0, r);
+                    if (mates(m)) return m;
+                }
+            }
+        }
+        if (rot)
+            for (int r : {1, 3})
+                if (direct(s, (f0 + r) & 3)) {
+                    const Move m = mk_move(MK_ROTATE, s, s, t, 0, r);
+                    if (mates(m)) return m;
+                }
+    }
+    return MOVE_NONE;
 }
 
 }  // namespace kijin

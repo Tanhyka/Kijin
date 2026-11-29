@@ -103,6 +103,14 @@ public:
     void unmake(const Undo& u);
     // Cheap superset test: false means the move certainly does not give check.
     bool may_give_check(Move m) const;
+    // Top pieces of color `by` whose raw destinations contain s.
+    BB attackers_to(int s, int by) const;
+    // Side to move is in check: true iff it has at least one legal move (== gen_legal().n > 0).
+    // Early exit: king moves, then capture of / interposition against a single checker.
+    bool has_evasion();
+    // Side to move not in check: a legal move after which the opponent is checkmated, else
+    // MOVE_NONE. Exact (finds a checkmate in one whenever one exists). Repetition is not checked.
+    Move mate1ply();
     void do_null();    // pass the turn (search only)
     void undo_null();
     bool set_json(const Json& position, std::string* err = nullptr);  // clp.state/1 "position" object
@@ -110,6 +118,7 @@ public:
     uint64_t compute_key() const;
 
 private:
+    bool attacked_x(int s, int by, int x) const;  // attacked(s, by) with square x treated as empty
     void detach(int s);
     void attach(int s);
     void push(int s, Piece p);

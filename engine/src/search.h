@@ -67,6 +67,8 @@ public:
 
 private:
     int occurrences(uint64_t key, int ply) const;
+    int mate1_score(int ply);  // VALUE_MATE - (ply + 1) if a non-repeating mate in one exists, else 0
+    Move mate1_move_ = MOVE_NONE;
     Engine* eng_;
     int id_;
     Position pos_;
@@ -97,6 +99,11 @@ public:
     void tt_store(uint64_t key, Move m, int score, int depth, int bound, int ply);
     void check_time();
     uint64_t total_nodes() const;
+
+    // Root moves allowed for the search (sorted by move) with their -qsearch score; empty = no
+    // restriction. Moves that let the opponent mate at once are removed when an alternative exists.
+    std::vector<std::pair<Move, int>> root_moves;
+    bool root_lookup(Move m, int& score) const;
 
 private:
     std::vector<Move> extract_pv(Move first);

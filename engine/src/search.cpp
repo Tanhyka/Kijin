@@ -142,7 +142,21 @@ int Worker::occurrences(uint64_t key, int ply) const {
     return n;
 }
 
-#define KIJIN_TICK()                                                     \
+int Worker::mate1_score(int ply) {
+    // Side to move (not in check) mates in one with a move that does not create a 3rd occurrence
+    // (Dieu 4 is decided before checkmate): returns VALUE_MATE - (ply + 1), else 0.
+    const Move m = pos_.mate1ply();
+    if (m == MOVE_NONE) return 0;
+    Undo u;
+    pos_.make(m, u);
+    const bool rep = occurrences(pos_.key, ply) >= 3;
+    pos_.unmake(u);
+    if (rep) return 0;
+    mate1_move_ = m;
+    return VALUE_MATE - (ply + 1);
+}
+
+#define KIJIN_TICK()                                                   \
     do {                                                                 \
         uint64_t nn = nodes.fetch_add(1, std::memory_order_relaxed) + 1; \
         if (id_ == 0 && (nn & 1023) == 0) eng_->check_time();            \
@@ -185,6 +199,11 @@ int Worker::qsearch(int alpha, int beta, int ply, int qd) {
             }
         }
         return non_rep ? best : 0;
+    }
+
+    if (qd == 0) {
+        const int s = mate1_score(ply);
+        if (s) return s;
     }
 
     const int stand = evaluate(pos_);
@@ -250,11 +269,21 @@ int Worker::search(int alpha, int beta, int depth, int ply, bool pv_node) {
 
     Move tt_move = MOVE_NONE;
     TTData tte;
-    if (eng_->tt_probe(pos_.key, tte)) {
+    const bool tt_hit = eng_->tt_probe(pos_.key, tte);
+    if (tt_hit) {
         tt_move = tte.move;
         if (!pv_node && tte.depth >= depth) {
             const int s = score_from_tt(tte.score, ply);
             if (tte.bound == 3 || (tte.bound == 2 && s >= beta) || (tte.bound == 1 && s <= alpha)) return s;
+        }
+    }
+
+    // mate in one (only on a TT miss: a stored entry means this node was already tried)
+    if (ply > 0 && !in_check && !tt_hit) {
+        const int s = mate1_score(ply);
+        if (s) {
+            eng_->tt_store(pos_.key, mate1_move_, s, depth + 6, 3, ply);
+            return s;
         }
     }
 
@@ -285,10 +314,15 @@ int Worker::search(int alpha, int beta, int depth, int ply, bool pv_node) {
     MoveList ml;
     uint64_t keyed[4096];
     constexpr int LAZY = 6;
+    const bool root_list = ply == 0 && !eng_->root_moves.empty();  // filtered, pre-scored root moves
     for (int phase = 0; phase < 2 && !cut; ++phase) {
         const bool board_phase = (phase == 0) != drops_first;
         int what = board_phase ? (GEN_BOARD | GEN_CHECK_DROPS) : GEN_QUIET_DROPS;
-        if (!board_phase && !pv_node && !in_check && move_count > 0 && std::abs(alpha) < VALUE_MATE_BOUND &&
+        if (root_list) {  // one phase with every move, so the root order is global
+            if (phase == 1) break;
+            what = GEN_ALL;
+        }
+        if (!board_phase && !pv_node && !in_check && move_count > 0 && std::abs(alpha) < VALUE_MATE_BOUND && best > -VALUE_MATE_BOUND &&
             ((depth <= 5 && move_count >= 3 + depth * depth * 2) || (depth <= 3 && static_eval + 120 + 130 * depth <= alpha))) {
             // every quiet drop would be pruned: skip generating them
             for (int t = 0; t < NPT; ++t)
@@ -298,7 +332,18 @@ int Worker::search(int alpha, int beta, int depth, int ply, bool pv_node) {
         pos_.gen_legal(ml, what);
         legal_total += ml.n;
         int sc[4096];
-        for (int i = 0; i < ml.n; ++i) {
+        if (root_list) {  // keep only the allowed root moves, ordered by their root qsearch score
+            int n = 0;
+            for (int i = 0; i < ml.n; ++i) {
+                int rs;
+                if (eng_->root_lookup(ml.m[i], rs)) {
+                    sc[n] = ml.m[i] == tt_move ? (1 << 30) : (1 << 28) + rs + 32768;
+                    ml.m[n++] = ml.m[i];
+                }
+            }
+            ml.n = n;
+        }
+        for (int i = 0; i < ml.n && !root_list; ++i) {
             const Move m = ml.m[i];
             int s;
             if (m == tt_move) s = 1 << 30;
@@ -331,7 +376,8 @@ int Worker::search(int alpha, int beta, int depth, int ply, bool pv_node) {
             const bool quiet = !capture && m != tt_move && m != killers_[ply][0] && m != killers_[ply][1];
             const bool maybe_check = pos_.may_give_check(m);
             // late-move and futility pruning of quiet, non-checking moves near the leaves
-            if (!pv_node && !in_check && move_count > 0 && quiet && !maybe_check && std::abs(alpha) < VALUE_MATE_BOUND) {
+            if (!pv_node && !in_check && move_count > 0 && quiet && !maybe_check && std::abs(alpha) < VALUE_MATE_BOUND &&
+                best > -VALUE_MATE_BOUND) {  // never prune while every move so far loses (mate scores stay sound)
                 const bool lmp = depth <= 5 && move_count >= 3 + depth * depth * 2;
                 const bool futile = depth <= 3 && static_eval + 120 + 130 * depth <= alpha;
                 if (lmp || futile) {
@@ -435,6 +481,13 @@ void Worker::iterate(int max_depth, bool) {
 
 // ---------------------------------------------------------------- root driver
 
+bool Engine::root_lookup(Move m, int& score) const {
+    auto it = std::lower_bound(root_moves.begin(), root_moves.end(), std::make_pair(m, -VALUE_INF - 1));
+    if (it == root_moves.end() || it->first != m) return false;
+    score = it->second;
+    return true;
+}
+
 std::vector<Move> Engine::extract_pv(Move first) {
     std::vector<Move> pv;
     Position p = root;
@@ -489,8 +542,40 @@ Move Engine::think(const Limits& lim, const std::function<void(const SearchInfo&
     Position rp = root;
     MoveList ml;
     rp.gen_legal(ml);
+    root_moves.clear();
     if (ml.n == 0) return MOVE_NONE;
     main.root_best = ml.m[0];
+
+    // Root filter (Bonanza style): score every root move by -qsearch; if some moves let the
+    // opponent mate at once (qsearch runs mate1ply at its first ply) and another move does not,
+    // drop the losing ones. The scores also order the root moves.
+    int n_root = ml.n;
+    {
+        std::vector<std::pair<int, Move>> scored;
+        scored.reserve(ml.n);
+        Undo u;
+        for (int i = 0; i < ml.n && !stop; ++i) {
+            const Move m = ml.m[i];
+            main.pos_.make(m, u);
+            int s;
+            if (main.occurrences(main.pos_.key, 0) >= 3) s = -VALUE_MATE + 1;  // Dieu 4: mover loses
+            else {
+                main.keys_[1] = main.pos_.key;
+                s = -main.qsearch(-VALUE_INF, VALUE_INF, 1, 0);
+            }
+            main.pos_.unmake(u);
+            scored.push_back({s, m});
+        }
+        if (!stop) {
+            std::stable_sort(scored.begin(), scored.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
+            const bool cut_losing = scored.front().first > -VALUE_MATE_BOUND;
+            for (const auto& [s, m] : scored)
+                if (!cut_losing || s > -VALUE_MATE_BOUND) root_moves.push_back({m, s});
+            main.root_best = root_moves.front().first;
+            n_root = int(root_moves.size());
+            std::sort(root_moves.begin(), root_moves.end());
+        }
+    }
 
     std::vector<std::thread> helpers;
     const int max_depth = lim.depth;
@@ -525,7 +610,7 @@ Move Engine::think(const Limits& lim, const std::function<void(const SearchInfo&
         const int64_t ms =
             std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start_).count();
         if (on_info) on_info(SearchInfo{d, s, total_nodes(), ms, extract_pv(best)});
-        if (ml.n == 1 && time_limited_) break;
+        if (n_root == 1 && time_limited_) break;
         if (time_limited_ && ms * 2 > soft) break;
         if (std::abs(s) >= VALUE_MATE_BOUND && d > (VALUE_MATE - std::abs(s)) + 2) break;
         if (node_limit_ && total_nodes() >= node_limit_) break;
