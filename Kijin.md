@@ -28,39 +28,28 @@ Kijin xây từ đầu, không dựa vào Homei hay Ryuugin. Đòn bẩy chính 
 4. **Tinh chỉnh SPSA** tham số search, **quản lý thời gian** riêng cho movetime và byoyomi, **Lazy SMP 4 luồng**.
 5. **Chuẩn bị riêng cho Homei** (chỉ qua exe): phân tích ván thua, đưa thế từ trận với Homei vào dữ liệu train, sách khai cuộc chống Homei.
 
-## 3. Quy trình (vòng lặp đến khi thắng)
+## 3. Quy trình (cập nhật 2026-11-30)
 
-```
-P0 Khung (xong) ─► P1 Lõi luật ─► P2 Search + HCE ─► P3 NNUE ─► P4 Vòng cải tiến ─► P5 Trận quyết định
-                                     │ bậc thang         │ bậc thang     ▲   │ bậc thang/kiểm tra      │
-                                     └───────────────────┴───────────────┘   └──── chưa đạt ◄──────────┘
-```
+**Nguyên tắc vận hành:** không còn lịch tự động (tác vụ `kijin-daily-run` đã tắt). Mọi việc nặng (self-play, bậc thang, SPRT, huấn luyện, trận dài) chỉ chạy khi người dùng yêu cầu trực tiếp. Việc nhẹ (đọc, viết code, build, perft, audit luật) làm được bất cứ lúc nào. Khung giờ `tools/window.py` vẫn là trần an toàn khi chạy việc nặng: thứ 2–6, 00:01–18:00; tối đa 10 luồng + GPU; ≤ 40 GB.
 
-### P1 — Lõi luật (việc nhẹ, làm được cả cuối tuần)
-1. `engine/`: biểu diễn thế cờ, sinh nước (single / team / rotate / drop / tiền trận), chiếu, hợp lệ, lặp 3, PAT, hash, make/unmake, LPPN, ký hiệu chuẩn.
-2. Giao thức `clp 1` đầy đủ (state64, move64, info64, go movetime / clock / infinite, stop, setoption).
-3. `kijin-rules-auditor`: perft so với `ref/gui` và `ref/cpp-CLP`, phát lại 238 ván HvH, hash/undo, giao thức. Phải PASS 100%.
-4. `tools/match.py` (trọng tài, LPGF, SPRT pentanomial, tạm dừng/chạy tiếp, tôn trọng khung giờ) + bộ khai cuộc 3 hạng mục.
+**Vòng lặp mỗi thay đổi (1 thay đổi = 1 lần kiểm định):**
+1. Viết thay đổi trong `engine/`, ghi lý do và kỳ vọng vào `reports/`.
+2. `kijin-build` → `build-clang` (và `build-msvc` khi phát hành).
+3. Thay đổi chạm luật (movegen, make/unmake, hash, lặp, chiếu, thả quân) → `kijin-rules-auditor`: `tools/audit_rules.py --cpp build-ref/clp_core_check.exe` PASS trước khi gate.
+4. `kijin-gate`: SPRT với bản trước, 150 ms, 1 luồng, khai cuộc `data/openings/ladder.txt`. Giữ nếu H1; bỏ nếu H0 và ghi vào `reports/rejected.md`.
+5. Cập nhật `Kijin.md` (bảng phiên bản, hàng đợi), commit cục bộ.
 
-### P2 — Search + lượng giá thủ công (HCE) → `Kijin_v1-0`
-1. Alpha-beta PVS, iterative deepening, aspiration, TT, qsearch, move ordering (TT / bắt quân SEE / killer / history / continuation history), LMR, NMP, futility, razoring, singular extension, ProbCut, mate-in-N và df-pn, Lazy SMP, quản lý thời gian.
-2. HCE: vật chất + giá trị quân trong tay, an toàn Vương, cơ động, Đội, giai đoạn tiền trận.
-3. Mỗi kỹ thuật qua `/kijin-gate`. Khi ổn định → `/kijin-ladder` từ `v1` (lô đầu tiên vào **thứ 2**).
+**Lộ trình 4 mốc của người dùng** (chi tiết kỹ thuật trong `reports/2026-11-28_research_summary.md`, mục 2):
+- **Mốc 1 — vượt Homei v3-2** (hiện: 99–101, chưa qua). Ưu tiên: mate1ply rẻ (Bonanza trước, rồi bảng cover của Gikou); lọc root bằng qsearch; mối đe dọa chiếu hết qua null-move; không prune khi best là bị mate; SEE đúng cho chồng quân; continuation history; thưởng quân trong tay theo loại; an toàn Vương 8 ô; fit sigmoid K và tune HCE bằng elmo loss trên `data/selfplay/gen0`.
+- **Mốc 2 — vượt Homei v4-1.** Pruning nông đầy đủ; LMR 1/1024 ply với chặn `moveCount`; correction history; singular extension + multi-cut, sau đó SPRT bỏ check extension; TT cụm + bit pv; qsearch kiểu YaneuraOu; lặp đúng luật (bloom filter, ±superior); quản lý thời gian cho 6 s + 0.4 s; Lazy SMP chia sẻ history.
+- **Mốc 3 — vượt Homei v4-4 (không cần NNUE).** mate3 kiểu Gikou; ProbCut; aspiration mới; HCE Lv1→Lv9 của YaneuraOu; tune lớn bằng elmo loss + SPSA; sách khai cuộc prelude 72×72 và sách chống Homei.
+- **Mốc 4 — vượt Homei v4-6_nnue (điều kiện thắng).** NNUE theo `reports/research/nnue_training.md` (15 king bucket theo đối xứng D4, FT 256×2 → 16 → 32 → 1, 8 layer stack); dữ liệu nhị phân 64 byte có nước tốt nhất; gen1 30–50 triệu thế; trộn nhãn kiểu dlshogi.
 
-### P3 — NNUE thế hệ 1..N
-1. `/kijin-train`: sinh dữ liệu bằng Kijin HCE → mạng gen1 → gate → sinh lại bằng Kijin NNUE → gen2 … (mỗi thế hệ lớn hơn và sâu hơn).
-2. Thử kiến trúc (độ rộng FT, king bucket, layer stack theo tay/giai đoạn).
-3. Sau mỗi thế hệ đạt gate → `/kijin-ladder` từ bậc cao nhất đã qua.
+**Đo tiến độ:** bậc thang `tools/ladder.py` đúng thứ tự `v1 → v2 → v3 → v3-2 → v3-3 → v4 → v4-1 → v4-2 → v4-3 → v4-4 → v4-5 → v4-6_nnue`. Vượt một bậc khi > 55 % và LOS ≥ 95 %, hoặc ≥ 80 % sau 60 ván. Số ván thắng do Homei hết giờ được ghi riêng, không tính là thắng trên bàn cờ. Điều kiện thắng cuối: `kijin-ladder` mode `decisive` (500 ván × 3 mức, ≥ 400 thắng mỗi mức); chỉ sang khi `check` đạt ≥ 85 % cả 3 mức.
 
-### P4 — Vòng cải tiến (lặp)
-Mỗi vòng: chọn hạng mục (đề xuất của `kijin-researcher`, kết quả của `kijin-loss-analyst`) → cài đặt → build → audit (nếu chạm luật) → gate → giữ / bỏ. Khi tới bậc `v4-6_nnue`: `/kijin-ladder --mode check` (100 ván × 3 mức). Chỉ sang P5 khi **cả 3 mức ≥ 85%**.
+**Trước mỗi lần chạy việc nặng do người dùng yêu cầu:** nêu rõ việc gì, số ván/thế, thời lượng ước tính, số luồng; chạy `tools/window.py status` để biết có trong khung giờ không (nếu ngoài khung thì hỏi lại người dùng có muốn chạy vượt khung không).
 
-### P5 — Trận quyết định (~35 giờ máy, ~2–3 ngày làm việc)
-500 ván × 3 mức, 1 ván một lúc. Đạt cả 3 → **báo người dùng**. Không đạt → phân tích ván thua → P4.
-
-### Nhịp hằng ngày
-- **Thứ 2–6, 00:05**: phiên Kijin được đánh thức theo lịch → kiểm tra `tools/window.py` → chạy hàng đợi việc nặng (self-play / train / SPSA / gate / bậc thang) tới 18:00 → song song làm việc nhẹ (code, phân tích).
-- **18:00–20:00**: hoàn tất đơn vị đang dở, viết báo cáo lô. **20:00 → 00:01 và cuối tuần**: chỉ việc nhẹ.
+**Khi có kết quả:** báo người dùng bằng tiếng Việt: thắng/thua, số liệu SPRT, số ván hết giờ, bước tiếp theo. Chỉ báo "đạt mục tiêu" khi decisive đạt đủ 3 mức.
 
 ## 4. Bảng phiên bản
 
@@ -99,6 +88,7 @@ Bốn mốc phải vượt theo thứ tự: **(1) Homei_v3-2 → (2) Homei_v4-1 
   - Các bản Homei đời 1–2 hay vượt giờ ở 150 ms (tới 2 s); kết quả các bậc này phải đọc cùng số ván thắng "trên bàn".
 
 ### Hàng đợi
+0. **Lộ trình chính theo 4 mốc: `reports/2026-11-28_research_summary.md` (mục 2, các bước 1→24).** Bắt đầu với gói an toàn trước thả quân (mate1ply, lọc root, null-move mate threat, SEE chồng, continuation history), mỗi bước một gate.
 1. *(việc nặng, thứ 2)* Sinh dữ liệu self-play gen0 bằng `tools/gensfen.py --kijin release/Kijin_v1-2.exe --tag gen0 --procs 10 --nodes 20000` (định dạng `lppn|score|result`), dùng để Texel-tune HCE (`tools/texel_material.py` hiện chỉ có 17 588 thế → nhiễu) và làm gen0 cho NNUE.
 1b. *(việc nhẹ)* Bộ sinh nước thoát chiếu riêng có thoát sớm → phát hiện chiếu hết 1 nước rẻ ở qsearch (xem `reports/rejected.md`).
 2. *(việc nhẹ)* Mate search (mate-in-1/3 bằng thả quân chiếu, df-pn); check extension; SEE cho Đội; MoveOverhead riêng cho byoyomi (hiện 15 ms, nước byoyomi 0.4 s dùng 386 ms).
