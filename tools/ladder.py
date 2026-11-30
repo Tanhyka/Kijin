@@ -10,7 +10,7 @@ import argparse, json, pathlib, subprocess, sys, time
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 RUNGS = ["v1", "v2", "v3", "v3-2", "v3-3", "v4", "v4-1", "v4-2", "v4-3", "v4-4", "v4-5", "v4-6_nnue", "v4-9"]
-NNUE_RUNGS = {"v4-6_nnue", "v4-9"}  # v4-9: only net shipped in Homei's release folder is homei_v46_gen1.nn
+NNUE_RUNGS = {"v4-6_nnue"}  # v4-9 has no NNUE file (user, 2026-11-30): run it with its defaults
 
 
 def main():

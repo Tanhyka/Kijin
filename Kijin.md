@@ -1,7 +1,7 @@
 # KIJIN — HỒ SƠ ENGINE & QUY TRÌNH CHINH PHỤC HOMEI
 
 - **Thư mục gốc:** `E:\all-code\Code1\CLP_engine\Kijin` · **GitHub:** *(chờ người dùng tạo repo công khai)* · **Giấy phép:** GPL-3.0
-- **Đối thủ cuối (cập nhật 2026-11-30):** `Homei_v4-9.exe` (+ `homei_v46_gen1.nn`, mạng duy nhất trong thư mục phát hành của Homei — giả định) (hộp đen, chỉ dùng exe). Trước đó là `Homei_v4-6_nnue.exe`, nay là mốc 4.
+- **Đối thủ cuối (cập nhật 2026-11-30):** `Homei_v4-9.exe` (**không có file NNUE** — người dùng xác nhận 2026-11-30; chạy mặc định) (hộp đen, chỉ dùng exe). Trước đó là `Homei_v4-6_nnue.exe`, nay là mốc 4.
 - **Khởi tạo:** `2026-11-28` · **Ngôn ngữ:** C++20 (engine) · Python 3.12 + PyTorch (công cụ, huấn luyện)
 
 ---
@@ -78,7 +78,9 @@ Năm mốc phải vượt theo thứ tự: **(1) Homei_v3-2 → (2) Homei_v4-1 �
 | v4 — qua | 29–15 (+115, LOS 0.98; 0 hết giờ) (v1-4: 33–48) | `Kijin_v1-5` | 2026-11-30 |
 | v4-1 (mốc 2) — **qua ở 4 luồng** | 4 luồng, Hash 256: 150 ms 33–19 (+96, LOS 0.974), 1 s 15–5 (LOS 0.987), 6 s+0.4 s 20–0 (Homei hết giờ 2). 1 luồng: 9–19 (−130) | `Kijin_v1-5` | 2026-11-30 |
 | v4-2 — **qua (4 luồng)** | 57–38 (95 ván, +70, LOS 0.974; 0 hết giờ) | `Kijin_v1-5` | 2026-11-30 |
-| v4-3 · v4-4 (mốc 3) · v4-5 · v4-6_nnue (mốc 4) · **v4-9 (mốc 5)** | *(chưa đánh)* | — | — |
+| v4-6_nnue (mốc 4) — chưa qua, gần ngang | 4 luồng, 150 ms: 28–32 (60 ván, −23, LOS 0.30) | `Kijin_v1-5` | 2026-11-30 |
+| **v4-9 (mốc 5)** — thua | 4 luồng, 150 ms: 4–16 (20 ván, −241, LOS 0.004, dừng sớm) | `Kijin_v1-5` | 2026-11-30 |
+| v4-3 · v4-4 (mốc 3) · v4-5 | *(chưa đánh)* | — | — |
 
 Elo ước tính `Kijin_v1-4` ≈ **2300** (mốc v3-2 = 2000, trung bình theo số ván 3 trận; 1 luồng, mẫu nhỏ) — đã ghi vào `CLP_engine_manager/Engineimproving.md`. Elo ước tính `Kijin_v1-5` ≈ **2550** (v4 ≈ 2407 +115 ở 1 luồng, v4-1 ≈ 2477 +96 ở 4 luồng; thô) — đã ghi `Engineimproving.md` (mốc 2).
 
