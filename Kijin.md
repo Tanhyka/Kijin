@@ -63,6 +63,7 @@ Khi qua mỗi mốc: cập nhật Elo của Kijin vào `CLP_engine_manager/Engin
 | `Kijin_v1-0` | 2026-11-28 | Lõi luật + search v0 (PVS, TT, qsearch, NMP, LMR) + HCE vật chất/cơ động | clang-cl, ~1.0 Mnps bench | — |
 | `Kijin_v1-1` | 2026-11-28 | Check extension, LMR log-log, LMP + futility, lọc `may_give_check`, an toàn Vương theo tay đối phương — gate vs v1-0: **25–12** (67.6%, LOS 0.98) | clang-cl | — |
 | `Kijin_v1-2` | 2026-11-28 | Sinh nước theo giai đoạn (bàn + thả-có-thể-chiếu trước, thả yên tĩnh sau và bỏ hẳn khi bị cắt tỉa) — gate vs v1-1: **34–20** (63%, LOS 0.97) | clang-cl, ~0.6 Mnps | — |
+| `Kijin_v1-4` | 2026-11-30 | mate1ply chính xác trong search (TT miss), lọc root bằng mate1ply; cảnh báo chiếu hết qua null-move; SEE chồng + continuation/capture history; HCE tuyến tính tune elmo loss trên gen0 — gate vs v1-2: **21–3** (24 ván, LOS 0.9999). (Các bản trung gian v1-3rc/v1-3f/v1-4rc không đạt, xem `reports/rejected.md`.) | clang-cl, ~0.45 Mnps trung cuộc | — |
 
 ## 4b. Mốc người dùng đặt (2026-11-28)
 Năm mốc phải vượt theo thứ tự: **(1) Homei_v3-2 → (2) Homei_v4-1 → (3) Homei_v4-4 → (4) Homei_v4-6_nnue → (5) Homei_v4-9** (mốc 5 = điều kiện thắng ở mục 1; thêm 2026-11-30). Mỗi mốc vượt bằng cổng ladder (`tools/ladder.py`: > 55 % và LOS ≥ 95 %, hoặc ≥ 80 % sau 60 ván), đo ở 150 ms, 1 luồng. Trạng thái: chưa vượt mốc nào; bản hiện tại `Kijin_v1-2` đang ở mức Homei v2.
