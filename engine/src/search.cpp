@@ -132,17 +132,7 @@ void Worker::clear_tables() {
     std::memset(history_, 0, sizeof history_);
     std::memset(killers_, 0, sizeof killers_);
     std::memset(caphist_, 0, sizeof caphist_);
-    std::memset(corr_hand_, 0, sizeof corr_hand_);
-    std::memset(corr_prev_, 0, sizeof corr_prev_);
-    std::memset(excluded_, 0, sizeof excluded_);
     std::memset(cont_.get(), 0, sizeof(int16_t) * size_t(PIDX) * PIDX);
-}
-
-int Worker::hand_index() const {
-    uint32_t h = pos_.res[0][0] | (pos_.res[0][1] << 1) | (pos_.res[1][0] << 2) | (pos_.res[1][1] << 3);
-    for (int c = 0; c < 2; ++c)
-        for (int t = 1; t < NPT; ++t) h = h * 0x9E3779B1u + pos_.pris[c][t] + 1;
-    return int((h ^ (h >> 15)) & (CORR_N - 1));
 }
 
 int Worker::see_rec(int d, int n) {
@@ -332,20 +322,19 @@ int Worker::search(int alpha, int beta, int depth, int ply, bool pv_node) {
         if (alpha >= beta) return alpha;
     }
 
-    const Move excluded = excluded_[ply];  // singular search: same node without this move
     Move tt_move = MOVE_NONE;
     TTData tte;
     const bool tt_hit = eng_->tt_probe(pos_.key, tte);
     if (tt_hit) {
         tt_move = tte.move;
-        if (!pv_node && excluded == MOVE_NONE && tte.depth >= depth) {
+        if (!pv_node && tte.depth >= depth) {
             const int s = score_from_tt(tte.score, ply);
             if (tte.bound == 3 || (tte.bound == 2 && s >= beta) || (tte.bound == 1 && s <= alpha)) return s;
         }
     }
 
     // mate in one (only on a TT miss: a stored entry means this node was already tried)
-    if (ply > 0 && !in_check && !tt_hit && excluded == MOVE_NONE) {
+    if (ply > 0 && !in_check && !tt_hit) {
         const int s = mate1_score(ply);
         if (s) {
             eng_->tt_store(pos_.key, mate1_move_, s, depth + 6, 3, ply);
@@ -353,23 +342,15 @@ int Worker::search(int alpha, int beta, int depth, int ply, bool pv_node) {
         }
     }
 
-    // static eval + correction history (learned residual of search result vs static eval)
-    const int hidx = hand_index();
-    const int prev_idx = ply >= 1 ? cidx_[ply - 1] : -1;
-    int static_eval = -VALUE_INF;
-    if (!in_check) {
-        const int corr = (corr_hand_[us][hidx] + (prev_idx >= 0 ? corr_prev_[us][prev_idx] : 0)) / 32;
-        static_eval = std::clamp(evaluate(pos_) + corr, -VALUE_MATE_BOUND + 1, VALUE_MATE_BOUND - 1);
-    }
-    if (!pv_node && !in_check && excluded == MOVE_NONE && depth <= 3 && std::abs(beta) < VALUE_MATE_BOUND &&
-        static_eval - 140 * depth >= beta)
+    const int static_eval = in_check ? -VALUE_INF : evaluate(pos_);
+    if (!pv_node && !in_check && depth <= 3 && std::abs(beta) < VALUE_MATE_BOUND && static_eval - 140 * depth >= beta)
         return static_eval;
 
     // mate threat (Gikou style): passing the turn lets the opponent mate -> no move-count / futility
     // pruning and no LMR at this node
     bool threat = false;
-    if (!pv_node && !in_check && excluded == MOVE_NONE && ply > 0 && depth >= 3 && static_eval >= beta &&
-        !pos_.reserve_pending(us) && std::abs(beta) < VALUE_MATE_BOUND) {
+    if (!pv_node && !in_check && ply > 0 && depth >= 3 && static_eval >= beta && !pos_.reserve_pending(us) &&
+        std::abs(beta) < VALUE_MATE_BOUND) {
         const int R = 2 + depth / 4;
         pos_.do_null();
         keys_[ply + 1] = pos_.key;
@@ -466,10 +447,6 @@ int Worker::search(int alpha, int beta, int depth, int ply, bool pv_node) {
                 std::sort(keyed + i, keyed + ml.n, [](uint64_t x, uint64_t y) { return x > y; });
             }
             const Move m = Move(keyed[i] & 0xFFFFFFFF);
-            if (m == excluded) {
-                ++non_rep;  // it exists (searched by the caller)
-                continue;
-            }
             const int d = mv_dst(m);
             const bool capture = (mv_kind(m) == MK_SINGLE || mv_kind(m) == MK_TEAM) && pos_.h[d] && pc(pos_.top(d)) != us;
 
@@ -498,22 +475,6 @@ int Worker::search(int alpha, int beta, int depth, int ply, bool pv_node) {
             }
             const int captured_type = capture ? pt(pos_.top(d)) : 0;
 
-            // singular extension (YaneuraOu/Stockfish): if every other move fails low against a
-            // margin below the TT score, the TT move is singular -> extend; multi-cut if not.
-            int ext = 0;
-            if (m == tt_move && excluded == MOVE_NONE && ply > 0 && depth >= 6 && tt_hit && tte.depth >= depth - 3 &&
-                (tte.bound & 2) && std::abs(tte.score) < VALUE_MATE_BOUND) {
-                const int tts = score_from_tt(tte.score, ply);
-                const int sbeta = tts - 2 * depth;
-                excluded_[ply] = m;
-                const int v = search(sbeta - 1, sbeta, (depth - 1) / 2, ply, false);
-                excluded_[ply] = MOVE_NONE;
-                if (KIJIN_STOPPED()) return 0;
-                if (v < sbeta) ext = (!pv_node && v < sbeta - 40 && ply < 16) ? 2 : 1;
-                else if (sbeta >= beta) return sbeta;  // multi-cut
-                else if (tts >= beta) ext = -1;
-            }
-
             pos_.make(m, u);
             if (occurrences(pos_.key, ply) >= 3) {
                 pos_.unmake(u);
@@ -529,8 +490,7 @@ int Worker::search(int alpha, int beta, int depth, int ply, bool pv_node) {
             ++move_count;
             keys_[ply + 1] = pos_.key;
             cidx_[ply] = pidx(m);
-            const int check_ext = gives_check && ply < 2 * depth + 4 ? 1 : 0;
-            const int new_depth = depth - 1 + (ext > 0 ? std::max(ext, check_ext) : ext + check_ext);
+            const int new_depth = depth - 1 + (gives_check && ply < 2 * depth + 4 ? 1 : 0);
             int s;
             if (move_count == 1) {
                 s = -search(-beta, -alpha, new_depth, ply + 1, pv_node);
@@ -593,19 +553,7 @@ int Worker::search(int alpha, int beta, int depth, int ply, bool pv_node) {
         best = 0;  // Thien Nhat Hoa: every legal move repeats a 3rd time
         if (ply == 0) root_best = best_move;
     }
-    if (excluded != MOVE_NONE) return best;  // singular search: no TT store, no correction update
     const int bound = best >= beta ? 2 : (best > orig_alpha ? 3 : 1);
-    // correction history: learn the residual (search result - static eval) when the bound agrees
-    if (!in_check && std::abs(best) < VALUE_MATE_BOUND) {
-        const int bd = best_move != MOVE_NONE ? mv_dst(best_move) : -1;
-        const bool best_cap = bd >= 0 && (mv_kind(best_move) == MK_SINGLE || mv_kind(best_move) == MK_TEAM) && pos_.h[bd] &&
-                              pc(pos_.top(bd)) != us;
-        if (!best_cap && !(bound == 2 && best <= static_eval) && !(bound == 1 && best >= static_eval)) {
-            const int b = std::clamp((best - static_eval) * 2 * depth, -4096, 4096);
-            hist_update(corr_hand_[us][hidx], b);
-            if (prev_idx >= 0) hist_update(corr_prev_[us][prev_idx], b);
-        }
-    }
     eng_->tt_store(pos_.key, best_move, best, depth, bound, ply);
     return best;
 }
