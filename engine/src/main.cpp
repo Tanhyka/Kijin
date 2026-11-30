@@ -11,7 +11,7 @@
 #include <iostream>
 #include <sstream>
 #include <string>
-#include <cstdio>
+#include <fstream>
 #include <unordered_map>
 #include <vector>
 
@@ -181,7 +181,8 @@ bool random_walk(int n, uint64_t seed, int maxply, bool emit, bool check, bool m
     if (check)
         std::cout << "OK nodes=" << produced << " games=" << games << " mate1: checked=" << mstats.nodes
                   << " check_children=" << mstats.check_children << " mated_children=" << mstats.mated_children
-                  << " mate_nodes=" << mstats.mate_nodes << " mismatches=0 keys_checked=" << keys_checked << std::endl;
+                  << " mate_nodes=" << mstats.mate_nodes << " mismatches=0 keys_checked=" << keys_checked
+                  << " maxmoves=" << max_pseudo_seen() << std::endl;
     return true;
 }
 
@@ -292,13 +293,12 @@ int main() {
             // (positions in check are skipped). Used by tools/tune_hce.py.
             std::string in, out;
             is >> in >> out;
-            FILE* fi = std::fopen(in.c_str(), "rb");
-            FILE* fo = std::fopen(out.c_str(), "ab");
-            if (!fi || !fo) { std::cout << "error cannot open" << std::endl; if (fi) std::fclose(fi); if (fo) std::fclose(fo); continue; }
-            char buf[4096];
+            std::ifstream fi(in, std::ios::binary);
+            std::ofstream fo(out, std::ios::binary | std::ios::app);
+            if (!fi || !fo) { std::cout << "error cannot open" << std::endl; continue; }
             uint64_t n = 0, skipped = 0;
-            while (std::fgets(buf, sizeof buf, fi)) {
-                std::string l(buf);
+            std::string l;
+            while (std::getline(fi, l)) {
                 while (!l.empty() && (l.back() == '\n' || l.back() == '\r')) l.pop_back();
                 // "lppn|score|result" (gen0/gen1) or "lppn|score|result|ply|move" (newer)
                 const size_t a = l.find('|');
@@ -309,14 +309,12 @@ int main() {
                 if (!p.set_lppn(l.substr(0, a)) || p.in_check(p.stm)) { ++skipped; continue; }
                 int f[EVAL_NW];
                 eval_features(p, f);
-                std::fprintf(fo, "%s %s", l.substr(a + 1, b - a - 1).c_str(),
-                             l.substr(b + 1, e == std::string::npos ? std::string::npos : e - b - 1).c_str());
-                for (int i = 0; i < EVAL_NW; ++i) std::fprintf(fo, " %d", f[i]);
-                std::fputc('\n', fo);
+                fo << l.substr(a + 1, b - a - 1) << ' ' << l.substr(b + 1, e == std::string::npos ? std::string::npos : e - b - 1);
+                for (int i = 0; i < EVAL_NW; ++i) fo << ' ' << f[i];
+                fo << '\n';
                 ++n;
             }
-            std::fclose(fi);
-            std::fclose(fo);
+            fo.close();
             std::cout << "features " << n << " skipped " << skipped << std::endl;
         } else if (cmd == "gensfen") {
             // gensfen <games> <nodes> <seed> <outfile> [random_plies]
@@ -326,7 +324,7 @@ int main() {
             uint64_t nodes = 20000, seed = 1;
             std::string out;
             is >> games >> nodes >> seed >> out >> random_plies;
-            FILE* fo = std::fopen(out.c_str(), "ab");
+            std::ofstream fo(out, std::ios::binary | std::ios::app);
             if (!fo) { std::cout << "error cannot open " << out << std::endl; continue; }
             rng_state = seed * 0x9E3779B97F4A7C15ULL + 7;
             Engine eng;
@@ -374,12 +372,12 @@ int main() {
                 for (const Rec& r : recs) {
                     const int res = r.stm == CAM ? result_cam : -result_cam;
                     // lppn|score|result|ply|best move (move_tuple); readers must accept 3 or 5 fields
-                    std::fprintf(fo, "%s|%d|%d|%d|%s\n", r.lppn.c_str(), r.score, res, r.ply, r.best.c_str());
+                    fo << r.lppn << '|' << r.score << '|' << res << '|' << r.ply << '|' << r.best << '\n';
                     ++written;
                 }
-                std::fflush(fo);
+                fo.flush();
             }
-            std::fclose(fo);
+            fo.close();
             std::cout << "gensfen done games=" << games << " positions=" << written << std::endl;
         } else if (cmd == "randpos" || cmd == "selfcheck" || cmd == "mate1check") {
             // mate1check: only the has_evasion / mate1ply brute-force comparison

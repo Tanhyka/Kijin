@@ -48,11 +48,15 @@ constexpr int mv_facing(Move m) { return (m >> 19) & 3; }
 constexpr int mv_rot(Move m) { return (m >> 21) & 3; }
 constexpr bool mv_reserve(Move m) { return (m >> 23) & 1; }
 
+constexpr int MAX_MOVES = 4096;
 struct MoveList {
-    Move m[4096];
+    Move m[MAX_MOVES];
     int n = 0;
-    void add(Move x) { m[n++] = x; }
+    void add(Move x) {
+        if (n < MAX_MOVES) m[n++] = x;  // K-12: never write past the array (limit not reached in any audited position)
+    }
 };
+int max_pseudo_seen();  // largest pseudo-legal list produced so far (diagnostic, see selfcheck)
 
 struct Undo {
     uint64_t key;

@@ -1,7 +1,10 @@
 // Kijin - Co Long Phuong engine. GPL-3.0.
 // clp-ep 1 protocol (handshake "clp 1"), see ref/CLP_ep1.md and ref/gui/engine/client.py.
+#include <cstdint>
 #include <iostream>
 #include <mutex>
+#include <new>
+#include <unordered_map>
 #include <sstream>
 #include <string>
 #include <thread>
@@ -47,13 +50,29 @@ struct Option {
 };
 const Option OPTIONS[] = {
     {"Threads", 1, 1, 32}, {"Hash", 64, 1, 2048}, {"MultiPV", 1, 1, 1},
-    {"Depth", 100, 1, 100}, {"MoveOverhead", 15, 0, 1000}, {"OwnBook", 1, 0, 1},
+    {"Depth", 100, 1, 100}, {"MoveOverhead", 15, 0, 1000}, {"OwnBook", 0, 0, 1},  // no opening book yet
 };
+
+// Whole-string integer parse (K-15): "abc", "12x" and "" are rejected instead of read as 0 / 12.
+bool parse_int(const std::string& s, int& out) {
+    size_t b = s.find_first_not_of(" \t");
+    size_t e = s.find_last_not_of(" \t");
+    if (b == std::string::npos) return false;
+    try {
+        size_t used = 0;
+        const long v = std::stol(s.substr(b, e - b + 1), &used);
+        if (used != e - b + 1 || v < INT32_MIN || v > INT32_MAX) return false;
+        out = int(v);
+    } catch (...) {
+        return false;
+    }
+    return true;
+}
 
 class Protocol {
 public:
     void run() {
-        emit("id name Kijin dev");
+        emit(std::string("id name Kijin ") + KIJIN_VERSION);
         emit("id author Kijin authors");
         emit("protocol clp-ep 1");
         emit("capability search legal");
@@ -75,9 +94,10 @@ public:
             // isready is answered at once, also while a search runs (F-02): commands are handled
             // in order on this thread, so everything sent before is already processed
             if (cmd == "isready") emit("readyok");
-            else if (cmd == "newgame") { wait_search(); eng_.clear_hash(); emit("newgameok"); }
-            else if (cmd == "setoption") setoption(line);
-            else if (cmd == "position") position(is);
+            else if (cmd == "newgame") { eng_.stop = true; wait_search(); eng_.clear_hash(); emit("newgameok"); }
+            else if (cmd == "setoption") { eng_.stop = true; wait_search(); setoption(line); }
+            else if (cmd == "position") { eng_.stop = true; wait_search(); position(is); }
+            else if (cmd == "histsize") emit("histsize " + std::to_string(eng_.game_counts.size()));  // test hook (K-03)
             else if (cmd == "go") go(is);
             else if (cmd == "stop") { eng_.stop = true; wait_search(); }
             else emit("error id 0 code UNKNOWN_COMMAND message64 " + b64url_encode("{\"message\":\"unknown command\"}"));
@@ -111,10 +131,19 @@ private:
         for (const Option& o : OPTIONS)
             if (name == o.name) opt = &o;
         if (!opt) { error(0, "BAD_OPTION", "unknown option " + name); return; }
-        int x = std::atoi(value.c_str());
+        int x = 0;
+        if (!parse_int(value, x)) { error(0, "BAD_OPTION", "not an integer: " + value); return; }
         if (x < opt->lo || x > opt->hi) { error(0, "BAD_OPTION", "out of range"); return; }
         wait_search();
-        if (name == "Hash") eng_.set_hash_mb(x);
+        if (name == "Hash") {
+            try {
+                eng_.set_hash_mb(x);
+            } catch (const std::bad_alloc&) {  // K-15: keep the engine alive, fall back to a small table
+                eng_.set_hash_mb(16);
+                error(0, "BAD_OPTION", "cannot allocate Hash " + std::to_string(x) + " MB");
+                return;
+            }
+        }
         else if (name == "Threads") eng_.set_threads(x);
         else if (name == "Depth") depth_limit_ = x;
         else if (name == "MoveOverhead") eng_.move_overhead_ms = x;
@@ -135,18 +164,26 @@ private:
         Position root;
         if (!p || !root.set_json(*p, &err)) { error(0, "BAD_POSITION", "position: " + err); return; }
         root.ply = ply && ply->type == Json::Int ? int(ply->i) : 0;
-        eng_.game_counts.clear();
-        if (rep && rep->get("entries")) {
-            for (const Json& e : rep->get("entries")->arr) {
+        // K-03: build the history aside and install it only when everything validated, so a
+        // rejected "position" leaves the previous root and repetition counts intact.
+        std::unordered_map<uint64_t, int> counts;
+        const Json* entries = rep ? rep->get("entries") : nullptr;
+        if (entries) {
+            if (entries->type != Json::Arr) { error(0, "BAD_POSITION", "history: entries is not an array"); return; }
+            for (const Json& e : entries->arr) {
                 const Json* ep = e.get("position");
                 const Json* cnt = e.get("count");
                 Position q;
-                if (!ep || !cnt || !q.set_json(*ep, &err)) { error(0, "BAD_POSITION", "history: " + err); return; }
-                eng_.game_counts[q.key] += int(cnt->i);
+                if (!ep || !cnt || cnt->type != Json::Int || cnt->i < 1 || cnt->i > 3 || !q.set_json(*ep, &err)) {
+                    error(0, "BAD_POSITION", "history: " + (err.empty() ? std::string("bad entry") : err));
+                    return;
+                }
+                counts[q.key] += int(cnt->i);
             }
         }
         // occurrences() counts the root itself through game_counts; the search adds +1 for the
         // node being reached, so store counts "before" each position is reached again.
+        eng_.game_counts = std::move(counts);
         eng_.root = root;
         result_ = res ? *res : Json::object();
         have_state_ = true;
@@ -172,8 +209,12 @@ private:
             else if (tok == "depth") lim.depth = int(num());
             else if (tok == "nodes") lim.nodes = uint64_t(num());
         }
+        eng_.stop = true;  // a "go" while searching stops that search first (K-02); never blocks on it
         wait_search();
         if (!have_state_) { error(id, "NO_POSITION", "position required"); return; }
+        // K-04: no clock for the side to move and no other limit -> a safe default instead of an endless search
+        if (!lim.infinite && lim.movetime <= 0 && lim.time[eng_.root.stm] < 0 && lim.depth >= depth_limit_ && lim.nodes == 0)
+            lim.movetime = 1000;
         const Json* status = result_.get("status");
         if (status && status->type == Json::Str && status->s == "terminal") {
             emit("bestmove id " + std::to_string(id) + " none reason terminal result64 " + b64url_encode(json_dump(result_)));

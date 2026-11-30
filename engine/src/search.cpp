@@ -419,7 +419,7 @@ int Worker::search(int alpha, int beta, int depth, int ply, bool pv_node) {
             const Move m = ml.m[i];
             const int k = mv_kind(m), d = mv_dst(m);
             const bool is_cap = (k == MK_SINGLE || k == MK_TEAM) && pos_.h[d] && pc(pos_.top(d)) != us;
-            int s;
+            int s = 0;
             if (is_cap) {
                 // good captures (SEE >= 0) first, losing captures after every quiet move
                 const int sv = n_see < 256 ? see(m) : 0;
@@ -436,7 +436,7 @@ int Worker::search(int alpha, int beta, int depth, int ply, bool pv_node) {
             sc[i] = s;
         }
 
-        for (int i = 0; i < ml.n; ++i) keyed[i] = (uint64_t(uint32_t(sc[i] + (1 << 30))) << 32) | ml.m[i];
+        for (int i = 0; i < ml.n; ++i) keyed[i] = (uint64_t(uint32_t(sc[i]) + (1u << 30)) << 32) | ml.m[i];
         for (int i = 0; i < ml.n; ++i) {
             if (i < LAZY) {
                 int bi = i;

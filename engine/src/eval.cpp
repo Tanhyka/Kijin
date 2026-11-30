@@ -130,7 +130,8 @@ int evaluate(const Position& pos) {
     eval_features(pos, f);
     int v = 0;
     for (int i = 0; i < EVAL_NW; ++i) v += EVW[i] * f[i];
-    return v;
+    // K-10: a static score must never look like a mate score (pruning tests use VALUE_MATE_BOUND)
+    return std::clamp(v, -(VALUE_MATE_BOUND - 1), VALUE_MATE_BOUND - 1);
 }
 
 }  // namespace kijin

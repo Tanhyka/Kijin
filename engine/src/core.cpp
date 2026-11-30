@@ -1,6 +1,7 @@
 // Kijin - Co Long Phuong engine. GPL-3.0.
 #include "core.h"
 
+#include <atomic>
 #include <cstdlib>
 #include <cstring>
 #include <sstream>
@@ -462,9 +463,15 @@ void Position::gen_pseudo(MoveList& ml, int what) const {
     }
 }
 
+namespace {
+std::atomic<int> g_max_pseudo{0};
+}
+int max_pseudo_seen() { return g_max_pseudo.load(std::memory_order_relaxed); }
+
 void Position::gen_legal(MoveList& ml, int what) {
     MoveList pseudo;
     gen_pseudo(pseudo, what);
+    if (pseudo.n > g_max_pseudo.load(std::memory_order_relaxed)) g_max_pseudo.store(pseudo.n, std::memory_order_relaxed);
     ml.n = 0;
     const int us = stm;
     const bool chk = in_check(us);
