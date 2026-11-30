@@ -18,7 +18,9 @@ import torch
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 NAMES = ([f"top_{t}" for t in "TSKXLPB"] + [f"under_{t}" for t in "TSKXLPB"] + [f"hand_{t}" for t in "TSKXLPB"] +
          ["res_L", "res_P", "mobility", "d_kattack", "d_attsq", "d_hand_holes", "d_hand_attsq", "d_few_esc",
-          "d_few_esc_hand", "tempo"])
+          "d_few_esc_hand", "tempo"] +
+         [f"rank_{t}{r}" for t in "TSKXLPB" for r in range(9)] + [f"face_{t}" for t in "TSKXB"] +
+         ["kzone_own", "hand_types"])
 
 
 def current_weights():
@@ -33,14 +35,14 @@ def current_weights():
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--data", default=str(ROOT / "data" / "train" / "gen0_features.txt"))
+    ap.add_argument("--data", nargs="+", default=[str(ROOT / "data" / "train" / "gen0_features.txt")])
     ap.add_argument("--lam", type=float, default=0.33)
     ap.add_argument("--l2", type=float, default=1e-4)
     ap.add_argument("--max-score", type=int, default=3000)
     ap.add_argument("--iters", type=int, default=200)
     a = ap.parse_args()
     t0 = time.time()
-    raw = np.loadtxt(a.data, dtype=np.float64)
+    raw = np.concatenate([np.loadtxt(p, dtype=np.float64) for p in a.data])
     score, result, F = raw[:, 0], raw[:, 1], raw[:, 2:]
     keep = np.abs(score) < a.max_score
     score, result, F = score[keep], result[keep], F[keep]
@@ -61,9 +63,9 @@ def main():
     Ft, Fv = torch.tensor(F[:split]), torch.tensor(F[split:])
     tgt = (1 - a.lam) * r01 + a.lam / (1 + np.exp(-score / best_k))
     Tt, Tv = torch.tensor(tgt[:split]), torch.tensor(tgt[split:])
-    scale = torch.tensor(np.maximum(np.abs(w0), 1.0))  # optimise w / scale (similar magnitudes)
+    scale = torch.tensor(np.maximum(np.abs(w0), 10.0))  # optimise w / scale (similar magnitudes; new zero weights start at 0)
     w0t = torch.tensor(w0)
-    u = torch.ones(len(w0), dtype=torch.float64, requires_grad=True)
+    u = (w0t / scale).clone().requires_grad_(True)
 
     def loss_on(Fm, T, w):
         p = torch.sigmoid((Fm @ w) / best_k).clamp(1e-9, 1 - 1e-9)

@@ -30,6 +30,14 @@ int EVW[EVAL_NW] = {
     -18, -42, -13, -18, -43, -10,
     // tempo
     23,
+    // [31..94) top-piece relative rank tables, types TUONG..BINH x 9 ranks (0 = own back rank)
+    0, 0, 0, 0, 0, 0, 0, 0, 0,  0, 0, 0, 0, 0, 0, 0, 0, 0,  0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0,  0, 0, 0, 0, 0, 0, 0, 0, 0,  0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0,
+    // [94..99) rotatable top piece facing the opponent (initial facing), TUONG SI KI XA BINH
+    0, 0, 0, 0, 0,
+    // 99 own pieces (tops) in own king zone, 100 distinct piece types in hand
+    0, 0,
 };
 
 int piece_value(int t) { return PV_VALUE[t]; }
@@ -66,6 +74,14 @@ void eval_features(const Position& pos, int* f) {
             if (t == VUONG) continue;
             f[(l == pos.h[s] - 1 ? 0 : 7) + t - 1] += sgn(c);
         }
+        const int tt = pt(tp);
+        if (tt != VUONG) {
+            const int r = s / 9, rel = c == CAM ? r : 8 - r;
+            f[31 + (tt - 1) * 9 + rel] += sgn(c);
+            static constexpr int ROT_IDX[NPT] = {-1, 0, 1, 2, 3, -1, -1, 4};
+            if (ROT_IDX[tt] >= 0 && pf(tp) == init_facing(c)) f[94 + ROT_IDX[tt]] += sgn(c);
+        }
+        if (kzone[c].test(s)) f[99] += sgn(c);
         BB t = pos.targets(s);
         att[c] |= t;
         mob[c] += (t & ~pos.occ[c]).popcount();
@@ -76,6 +92,7 @@ void eval_features(const Position& pos, int* f) {
         for (int t = 1; t < NPT; ++t) {
             f[14 + t - 1] += sgn(c) * pos.pris[c][t];
             hand_n[c] += pos.pris[c][t];
+            if (pos.pris[c][t]) f[100] += sgn(c);
         }
         f[21] += sgn(c) * pos.res[c][0];
         f[22] += sgn(c) * pos.res[c][1];

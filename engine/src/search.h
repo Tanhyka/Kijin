@@ -19,7 +19,7 @@ constexpr int MAX_PLY = 128;
 
 int evaluate(const Position& pos);  // side-to-move relative
 int piece_value(int t);
-constexpr int EVAL_NW = 31;
+constexpr int EVAL_NW = 101;
 extern int EVW[EVAL_NW];                          // HCE weights (eval.cpp)
 void eval_features(const Position& pos, int* f);  // evaluate(pos) == sum EVW[i] * f[i]
 
