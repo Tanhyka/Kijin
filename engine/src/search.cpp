@@ -215,7 +215,7 @@ int Worker::mate1_score(int ply) {
 #define KIJIN_TICK()                                                   \
     do {                                                                 \
         uint64_t nn = nodes.fetch_add(1, std::memory_order_relaxed) + 1; \
-        if (id_ == 0 && (nn & 1023) == 0) eng_->check_time();            \
+        if (id_ == 0 && (nn & eng_->tick_mask_) == 0) eng_->check_time(); \
         if (eng_->stop.load(std::memory_order_relaxed)) return 0;        \
     } while (0)
 
@@ -623,22 +623,30 @@ Move Engine::think(const Limits& lim, const std::function<void(const SearchInfo&
     const int us = root.stm;
     int64_t soft = 0;
     time_limited_ = false;
+    tick_mask_ = 1023;
     if (!lim.infinite) {
         if (lim.movetime > 0) {
             hard_ms_ = std::max<int64_t>(5, lim.movetime - move_overhead_ms);
             soft = hard_ms_;
             time_limited_ = true;
+            tick_mask_ = hard_ms_ < 400 ? 255 : 1023;
         } else if (lim.time[us] >= 0) {
             const int64_t t = lim.time[us], b = lim.period[us], inc = lim.inc[us];
             if (t > 0) {
-                soft = t / 30 + inc + b - move_overhead_ms;
+                // main time left: spend about t/30 plus the increment and half the byoyomi; the hard
+                // limit sits only a little above the soft one (P1: it used to be t/4, far too lax)
+                soft = std::max<int64_t>(5, t / 30 + inc + b / 2 - move_overhead_ms);
                 hard_ms_ = std::min<int64_t>(t / 4 + inc + b - move_overhead_ms, t + b - move_overhead_ms);
+                hard_ms_ = std::min<int64_t>(hard_ms_, soft + std::max<int64_t>(100, soft / 4));
             } else {
-                soft = hard_ms_ = b + inc - move_overhead_ms;
+                // byoyomi only: the period is free, use nearly all of it
+                hard_ms_ = b + inc - move_overhead_ms;
+                soft = hard_ms_ * 9 / 10;
             }
             hard_ms_ = std::max<int64_t>(5, hard_ms_);
             soft = std::clamp<int64_t>(soft, 5, hard_ms_);
             time_limited_ = true;
+            tick_mask_ = hard_ms_ < 400 ? 255 : 1023;  // K-08: look at the clock more often when time is short
         }
     }
     for (auto& w : workers_) w->prepare(root);
@@ -690,7 +698,12 @@ Move Engine::think(const Limits& lim, const std::function<void(const SearchInfo&
 
     Move best = main.root_best;
     int best_score = 0;
+    // iteration-time bookkeeping for the "can the next iteration finish?" decision (P1)
+    int64_t iter_start = 0, prev_iter_ms = 0;
+    Move prev_best = MOVE_NONE;
+    int stable = 0, prev_score = 0;
     for (int d = 1; d <= max_depth; ++d) {
+        iter_start = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start_).count();
         int s;
         if (d >= 5 && std::abs(best_score) < VALUE_MATE_BOUND) {
             int delta = 60;
@@ -717,7 +730,27 @@ Move Engine::think(const Limits& lim, const std::function<void(const SearchInfo&
             std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start_).count();
         if (on_info) on_info(SearchInfo{d, s, total_nodes(), ms, extract_pv(best)});
         if (n_root == 1 && time_limited_) break;
-        if (time_limited_ && ms * 2 > soft) break;
+        if (time_limited_) {
+            // stability: a new best move or a falling score earns more time, a settled search less
+            // (clock modes only; with a fixed movetime the budget is what it is)
+            if (best != prev_best || d == 1) stable = 0; else ++stable;
+            double scale = 1.0;
+            if (lim.movetime <= 0) {
+                if (d > 1 && best != prev_best) scale = 1.35;
+                if (d >= 6 && s + 30 < prev_score) scale += 0.15;
+                if (scale == 1.0 && stable >= 5) scale = 0.8;
+            }
+            prev_best = best;
+            prev_score = s;
+            // estimate the next iteration from the growth of the last one (clamped), and start it
+            // only if most of it fits: a partly searched iteration still returns a sound move
+            const int64_t it_ms = std::max<int64_t>(1, ms - iter_start);
+            double growth = prev_iter_ms > 0 ? double(it_ms) / double(prev_iter_ms) : 3.0;
+            growth = std::clamp(growth, 1.5, 4.0);
+            prev_iter_ms = it_ms;
+            const double soft_eff = std::min(double(soft) * scale, double(hard_ms_) * 0.9);
+            if (double(ms) + double(it_ms) * growth * 0.6 > soft_eff) break;
+        }
         if (std::abs(s) >= VALUE_MATE_BOUND && d > (VALUE_MATE - std::abs(s)) + 2) break;
         if (node_limit_ && total_nodes() >= node_limit_) break;
     }
