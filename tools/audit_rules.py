@@ -124,7 +124,9 @@ class Audit:
             return
         if self.cpp is not None:
             c_set = self.cpp.legal(board, side)
-            if c_set is not None:
+            if c_set is None:  # counted and printed, so skipped positions are visible (F-13)
+                self.cpp_skipped = getattr(self, "cpp_skipped", 0) + 1
+            else:
                 self.cpp_checked = getattr(self, "cpp_checked", 0) + 1
                 if c_set != k_set:
                     self.fail("move set vs cpp-CLP", lppn, f"kijin_extra={sorted(k_set - c_set)[:5]} kijin_missing={sorted(c_set - k_set)[:5]}")
@@ -198,7 +200,8 @@ def main():
 
     k.cmd("quit")
     print(f"\npositions={au.positions} legal_moves={au.moves} child_checks={au.child_checks} "
-          f"cpp_checked={getattr(au, 'cpp_checked', 0)} failures={len(au.failures)} time={time.time() - t0:.0f}s")
+          f"cpp_checked={getattr(au, 'cpp_checked', 0)} cpp_skipped={getattr(au, 'cpp_skipped', 0)} "
+          f"failures={len(au.failures)} time={time.time() - t0:.0f}s")
     print("PASS" if not au.failures else "FAIL")
     sys.exit(0 if not au.failures else 1)
 
