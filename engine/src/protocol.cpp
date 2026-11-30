@@ -72,7 +72,9 @@ public:
             is >> cmd;
             if (cmd.empty()) continue;
             if (cmd == "quit") break;
-            if (cmd == "isready") { wait_search(); emit("readyok"); }
+            // isready is answered at once, also while a search runs (F-02): commands are handled
+            // in order on this thread, so everything sent before is already processed
+            if (cmd == "isready") emit("readyok");
             else if (cmd == "newgame") { wait_search(); eng_.clear_hash(); emit("newgameok"); }
             else if (cmd == "setoption") setoption(line);
             else if (cmd == "position") position(is);
