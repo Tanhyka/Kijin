@@ -202,7 +202,8 @@ int main() {
         if (cmd == "startpos") {
             pos.set_startpos();
         } else if (cmd == "lppn") {
-            std::string rest = line.substr(line.find("lppn") + 5), err;
+            const size_t at = line.find("lppn") + 5;  // "lppn" alone: no argument (F-03)
+            std::string rest = at < line.size() ? line.substr(at) : std::string(), err;
             if (!pos.set_lppn(rest, &err)) std::cout << "error " << err << std::endl;
         } else if (cmd == "print") {
             std::cout << pos.lppn() << std::endl;
@@ -215,7 +216,7 @@ int main() {
             for (int i = 0; i < ml.n; ++i) std::cout << move_tuple(ml.m[i]) << "\n";
             std::cout << "end " << ml.n << " check=" << pos.in_check(pos.stm) << std::endl;
         } else if (cmd == "child") {
-            std::string tuple = line.substr(6);
+            std::string tuple = line.size() > 6 ? line.substr(6) : std::string();  // F-03
             Move m = find_tuple(pos, tuple);
             if (m == MOVE_NONE) { std::cout << "error illegal" << std::endl; continue; }
             Undo u;
