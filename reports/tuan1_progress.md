@@ -1,6 +1,6 @@
 # Tiến độ lô tuần 1 (theo `reports/plan_tuan1_buoc.md`)
 
-**Checkpoint (2026-11-30 08:22):** bản giữ hiện tại **`release/Kijin_v1-4.exe`** (= `Kijin_v1-4tq`, commit `7ec309c`). B10 xong: **qua mốc 1** (v3-2), qua v3-3, dừng ở v4. B11 **không đạt** (193–207), đã revert (commit `4aed1d6`); nguồn = v1-4. Tiếp theo: B13 (correction history + singular extension) trên nền v1-4, gate vs v1-4; rồi B15 (bậc thang từ v4).
+**Checkpoint (2026-11-30 08:22):** bản giữ hiện tại **`release/Kijin_v1-4.exe`** (= `Kijin_v1-4tq`, commit `7ec309c`). B10 xong: **qua mốc 1** (v3-2), qua v3-3, dừng ở v4. B11 **không đạt** (193–207), đã revert (commit `4aed1d6`); nguồn = v1-4. **Đang gate B13** `release/Kijin_v1-5rc.exe` (commit `602a6ad`: correction history + singular extension, trên nền v1-4) vs `Kijin_v1-4` → `reports/gate_B13_20261130.log`. Nếu bị ngắt: chạy lại lệnh gate (`--name gate_B13_2`). Đạt → phát hành `Kijin_v1-5`, B15 bậc thang từ v4 với v1-5; không đạt → revert, B15 với v1-4.
 
 **Mục tiêu cập nhật 2026-11-30:** mốc 5 = Homei_v4-9 (điều kiện thắng); mốc 4 = Homei_v4-6_nnue (bậc thang thường). `opponents/Homei_v4-9.exe` đã sao chép; ladder có thêm bậc `v4-9`.
 
@@ -17,4 +17,5 @@
 | B9 | **ĐẠT** | `Kijin_v1-4tq` (B5 + HCE tune + bỏ mate1 trong qsearch) vs v1-2: **21–3** (24 ván, +338 Elo, LOS 0,9999, dừng sớm H1). Phát hành `release/Kijin_v1-4.exe`. | `reports/gate_B8tq_20261130.log` |
 | B10 | **QUA MỐC 1** | `Kijin_v1-4`: v3-2 **19–6** (+200, LOS 0,995), v3-3 **19–4–1** (+255), v4 **33–48** (−65, dừng). Homei hết giờ 3/3/2 ván. Elo ≈ 2300 → đã ghi `Engineimproving.md` + `CLP_engine_manager/Kijin.md` | `reports/ladder_Kijin_v1-4_20261130_0833.json` |
 | B11–B12 | **không đạt** (gate 193–207, −12 Elo, LOS 0,24; revert `4aed1d6`) | LMP `(3+d²)/(2−improving)` tới d 8; history pruning; futility theo độ sâu đã giảm; cắt nước để quân bị treo; LMR đơn vị 1/1024 (improving, TT capture, history); doDeeper/doShallower. Thế trung cuộc: độ sâu 6 trong 426 ms (v1-4: 562 ms). | commit `31f6c3a` |
-| B12–B16 | chưa chạy | — | |
+| B13 | xong code, **đang gate** | correction history (theo cấu hình tay, theo nước trước) cộng vào static eval; singular extension (d ≥ 6, gia hạn đôi, multi-cut, gia hạn âm). perft OK. Audit luật không cần (không chạm lõi luật). | commit `602a6ad` |
+| B14–B16 | chưa chạy | — | |
