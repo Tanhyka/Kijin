@@ -553,6 +553,52 @@ int main() {
             std::cout << cmd << " records " << n << " skipped " << skipped << " dups " << dups << " move_not_found " << nomove << std::endl;
         } else if (cmd == "eval") {
             std::cout << "eval " << evaluate(pos) << std::endl;
+        } else if (cmd == "acccheck") {
+            // acccheck <n> <seed> <maxply>: random walks with push/pop; the incremental evaluator must equal
+            // eval_features / evaluate() after every move, every undo and after a 3-deep make/unmake (P6 test)
+            int n = 300, maxply = 120;
+            uint64_t seed = 1;
+            is >> n >> seed >> maxply;
+            maxply = std::clamp(maxply, 1, MAX_PLY);  // the accumulator stack holds MAX_PLY + 16 entries
+            rng_state = seed * 0x9E3779B97F4A7C15ULL + 1;
+            uint64_t nodes = 0, bad = 0;
+            auto verify = [&](Position& q, const EvalAcc& acc, const char* what) {
+                int f1[EVAL_NW], f2[EVAL_NW];
+                eval_features(q, f1);
+                acc.features(q, f2);
+                bool ok = acc.value(q) == evaluate(q);
+                for (int i = 0; i < EVAL_NW && ok; ++i) ok = f1[i] == f2[i];
+                ++nodes;
+                if (!ok && ++bad <= 3) std::cout << "ACCMISMATCH " << what << " " << q.lppn() << std::endl;
+                return ok;
+            };
+            Position q;
+            EvalAcc acc;
+            while (nodes < uint64_t(n) * 4 && bad == 0) {
+                q.set_startpos();
+                acc.refresh(q);
+                const int len = 1 + int(rnd() % uint64_t(maxply));
+                for (int i = 0; i < len; ++i) {
+                    MoveList ml;
+                    q.gen_legal(ml);
+                    if (ml.n == 0) break;
+                    const Move m = ml.m[rnd() % uint64_t(ml.n)];
+                    Undo u;
+                    MoveDelta d;
+                    q.make(m, u, &d);
+                    acc.push(d, q);
+                    if (!verify(q, acc, "after make")) break;
+                    if (rnd() % 3 == 0) {  // undo and verify the restored state, then redo
+                        q.unmake(u);
+                        acc.pop();
+                        if (!verify(q, acc, "after unmake")) break;
+                        q.make(m, u, &d);
+                        acc.push(d, q);
+                    }
+                }
+            }
+            std::cout << "acccheck nodes=" << nodes << " mismatches=" << bad << std::endl;
+            if (bad) exit_code = 1;
         } else if (cmd == "evalsym") {
             // evalsym <n> <seed> <maxply>: evaluate(pos) must equal evaluate(left-right mirror) (P4 test)
             int n = 200, maxply = 120;

@@ -741,9 +741,21 @@ def t_p5bin(a):
     return f"{len(lp)} records, {size / len(lp):.0f} bytes/record"
 
 
+def t_p6acc(a):
+    """P6: the incremental evaluator (EvalAcc fed by Position::make deltas) equals evaluate() after every move/undo."""
+    tot = 0
+    for s in (a.seed, a.seed + 1, a.seed + 2):
+        rc, out = dev(a.exe, [f"acccheck 2000 {s} 120"], 600)
+        check(rc == 0 and "ACCMISMATCH" not in "".join(out), f"acccheck seed {s}: exit {rc} {[l for l in out if 'ACC' in l][:2]}")
+        line = [l for l in out if l.startswith("acccheck ")]
+        check(line and "mismatches=0" in line[0], f"acccheck: {line[:1]}")
+        tot += int(line[0].split("nodes=")[1].split()[0])
+    return f"{tot} nodes, 0 mismatches"
+
+
 TESTS = [("f01", t_f01), ("f02", t_f02), ("f03", t_f03), ("f04", t_f04), ("f06", t_f06), ("f07", t_f07),
          ("f08", t_f08), ("f09", t_f09), ("f10", t_f10), ("f14", t_f14), ("f15", t_f15), ("k02", t_k02),
-         ("k03", t_k03), ("k04", t_k04), ("k12", t_k12), ("k14", t_k14), ("k15", t_k15), ("p4sym", t_p4sym), ("p5bin", t_p5bin),
+         ("k03", t_k03), ("k04", t_k04), ("k12", t_k12), ("k14", t_k14), ("k15", t_k15), ("p4sym", t_p4sym), ("p5bin", t_p5bin), ("p6acc", t_p6acc),
          ("b3", t_b3), ("b4", t_b4), ("b5", t_b5), ("b6", t_b6), ("b8", t_b8)]
 
 

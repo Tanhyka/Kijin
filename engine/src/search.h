@@ -1,5 +1,6 @@
 // Kijin - Co Long Phuong engine. GPL-3.0.
 #pragma once
+#include <array>
 #include <atomic>
 #include <chrono>
 #include <cstdint>
@@ -25,6 +26,25 @@ int piece_value(int t);
 constexpr int EVAL_NW = 101;
 extern int EVW[EVAL_NW];                          // HCE weights (eval.cpp)
 void eval_features(const Position& pos, int* f);  // evaluate(pos) == sum EVW[i] * f[i]
+
+// Incremental evaluation state (P6). The material / rank / facing / hand features of the HCE are sums over
+// stacks, so a move only changes the touched squares and the hands; the king-zone / mobility features are
+// recomputed from the position. value() equals evaluate(). This is the interface a NNUE accumulator plugs
+// into: refresh(root), push(delta, position after the move) after Position::make(m, u, &delta), pop() after
+// unmake.
+class EvalAcc {
+public:
+    EvalAcc();
+    void refresh(const Position& p);
+    void push(const MoveDelta& d, const Position& after);
+    void pop();
+    int value(const Position& p) const;
+    void features(const Position& p, int* f) const;  // full stm-relative vector, == eval_features
+    const int* local() const { return st_[top_].data(); }  // absolute (CAM - XANH) local features
+private:
+    std::vector<std::array<int, EVAL_NW>> st_;
+    int top_ = 0;
+};
 
 struct Limits {
     int64_t movetime = -1;

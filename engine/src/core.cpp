@@ -500,7 +500,7 @@ void Position::gen_legal(MoveList& ml, int what) {
 
 // ---------------------------------------------------------------- make / unmake
 
-void Position::make(Move m, Undo& u) {
+void Position::make(Move m, Undo& u, MoveDelta* delta) {
     u.key = key;
     u.move = m;
     u.ksq[0] = int8_t(ksq[0]);
@@ -508,6 +508,22 @@ void Position::make(Move m, Undo& u) {
     u.capN = 0;
     const int us = stm, them = other(us);
     const int kind = mv_kind(m), d = mv_dst(m), rot = mv_rot(m);
+    if (delta) {
+        delta->n = 0;
+        std::memcpy(delta->pris_before, pris, sizeof pris);
+        std::memcpy(delta->res_before, res, sizeof res);
+        auto snap = [&](int s) {
+            SqDelta& c = delta->c[delta->n++];
+            c.sq = uint8_t(s);
+            c.old_h = h[s];
+            std::memcpy(c.old_stk, stk[s], h[s]);
+        };
+        if (kind == MK_DROP) snap(d);
+        else {
+            snap(mv_src(m));
+            if (kind == MK_SINGLE || kind == MK_TEAM) snap(d);
+        }
+    }
 
     switch (kind) {
         case MK_DROP: {

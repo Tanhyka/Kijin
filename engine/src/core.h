@@ -66,6 +66,20 @@ struct Undo {
     Piece cap[MAXH];  // captured pieces, popped top -> bottom
 };
 
+// What a move changed, for incremental evaluators (P6): the stacks of the touched squares as they were
+// BEFORE the move (the new contents are read from the position after it) and the hands before it.
+struct SqDelta {
+    uint8_t sq;
+    uint8_t old_h;
+    Piece old_stk[MAXH];
+};
+struct MoveDelta {
+    int n = 0;          // 1 square for drop / rotate, 2 (src, dst) for single / team
+    SqDelta c[2];
+    uint8_t pris_before[2][NPT];
+    uint8_t res_before[2][2];
+};
+
 struct Json;
 
 extern const char* const PTYPE_NAME[NPT];  // "VUONG", ...
@@ -103,7 +117,7 @@ public:
     // of checking drops), GEN_QUIET_DROPS (the other drops); GEN_DROPS = both. Default: everything.
     void gen_pseudo(MoveList& ml, int what = GEN_ALL) const;
     void gen_legal(MoveList& ml, int what = GEN_ALL);
-    void make(Move m, Undo& u);
+    void make(Move m, Undo& u, MoveDelta* delta = nullptr);  // delta: optional record for incremental evaluators
     void unmake(const Undo& u);
     // Cheap superset test: false means the move certainly does not give check.
     bool may_give_check(Move m) const;
