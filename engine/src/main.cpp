@@ -383,6 +383,7 @@ int main() {
             int n = 100, maxply = 200;
             uint64_t seed = 1;
             is >> n >> seed >> maxply;
+            maxply = std::max(1, maxply);  // rnd() % maxply below (F-04)
             random_walk(n, seed, maxply, cmd == "randpos", cmd != "randpos", cmd == "mate1check");
             if (cmd == "randpos") std::cout << "end" << std::endl;
         } else if (cmd == "mate1") {
