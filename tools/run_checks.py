@@ -61,7 +61,7 @@ class Proto:
         while True:
             left = end - time.monotonic()
             if left <= 0:
-                raise Fail(f"no matching reply within {timeout}s (last: {out[-3:]})")
+                raise Fail(f"no matching reply within {timeout}s (last: {[l[:60] for l in out[-3:]]})")
             try:
                 line = self.q.get(timeout=left)
             except queue.Empty:
