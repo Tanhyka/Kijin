@@ -223,7 +223,22 @@ def summarize(games):
             "timeouts": sum("timeout" in (g["reason"] or "") for g in games),
             "illegal": sum("illegal" in (g["reason"] or "") for g in games),
             "crashes": sum("crash" in (g["reason"] or "") for g in games),
-            "startup_failures": sum((g["reason"] or "").startswith("startup failure") for g in games)}
+            "startup_failures": sum((g["reason"] or "").startswith("startup failure") for g in games),
+            "faults": side_faults(games)}
+
+
+def side_faults(games):
+    """Faults per side from the reasons written by play_game ("<side> timeout ...", F-10)."""
+    kinds = (("timeout", " timeout "), ("crash", " crash/no reply"), ("illegal", " illegal move"), ("no_move", " returned no move"))
+    out = {s: {k: 0 for k, _ in kinds} for s in ("A", "B")}
+    for g in games:
+        why = g["reason"] or ""
+        side = why[:1]
+        if side in out and why[1:2] == " ":
+            for k, pat in kinds:
+                if why[1:].startswith(pat):
+                    out[side][k] += 1
+    return out
 
 
 def main():
