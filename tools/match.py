@@ -117,7 +117,9 @@ def play_game(a_path, b_path, a_opts, b_opts, a_is_cam, opening, tc):
     except Exception as e:
         for e2 in engines.values():
             e2.close()
-        return {"result": "D", "reason": f"startup failure: {e}", "plies": 0, "record": ""}
+        # same keys as a played game, so the caller and summarize() never fail on it (F-08)
+        return {"result": "D", "reason": f"startup failure: {e}", "plies": 0, "record": "",
+                "a_is_cam": a_is_cam, "max_ms": {"A": 0.0, "B": 0.0}}
     side_of = {Player.CAM: "A" if a_is_cam else "B", Player.XANH: "B" if a_is_cam else "A"}
     clock = {Player.CAM: tc.get("main", 0), Player.XANH: tc.get("main", 0)}
     result = reason = None
@@ -207,7 +209,8 @@ def summarize(games):
             "a_xanh": [sum(g["result"] == "A" for g in games if not g["a_is_cam"]), sum(not g["a_is_cam"] for g in games)],
             "timeouts": sum("timeout" in (g["reason"] or "") for g in games),
             "illegal": sum("illegal" in (g["reason"] or "") for g in games),
-            "crashes": sum("crash" in (g["reason"] or "") for g in games)}
+            "crashes": sum("crash" in (g["reason"] or "") for g in games),
+            "startup_failures": sum((g["reason"] or "").startswith("startup failure") for g in games)}
 
 
 def main():
