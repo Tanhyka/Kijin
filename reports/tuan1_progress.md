@@ -1,9 +1,17 @@
 # Tiến độ lô tuần 1 (theo `reports/plan_tuan1_buoc.md`)
 
+**Checkpoint (2026-11-30 07:50):** đang gate gói B5 (`release/Kijin_v1-4rc.exe`) vs `Kijin_v1-2` → `reports/gate_B5pkg_20261130.log`, `games/gate_B5pkg/`. Bản kế tiếp đã build sẵn: `release/Kijin_v1-4t.exe` (B5 + HCE đã tune, B8). Nếu bị ngắt: chạy lại gate còn dang dở, rồi gate `Kijin_v1-4t` vs bản thắng.
+
+**Mục tiêu cập nhật 2026-11-30:** mốc 5 = Homei_v4-9 (điều kiện thắng); mốc 4 = Homei_v4-6_nnue (bậc thang thường). `opponents/Homei_v4-9.exe` đã sao chép; ladder có thêm bậc `v4-9`.
+
 | Bước | Trạng thái | Kết quả | Ghi chú |
 | :--- | :--- | :--- | :--- |
-| B1 | **xong code, chưa gate** (2026-11-30) | `release/Kijin_v1-3rc.exe`: `has_evasion()` (thoát sớm), `mate1ply()` chính xác 0.7–1.2 µs/lần, mate1 trong search (TT miss, depth+6) và qsearch ply đầu, lọc root bằng −qsearch; sửa lỗi `may_give_check` (quân lộ ra dưới chồng khi đi quân đỉnh); không cắt tỉa khi mọi nước đã xét đều thua. perft 4 = 26 244; selfcheck OK; mate1 vs vét cạn 300 k thế: 0 lệch; audit 300 thế PASS. Bench 7: 13,47 M → 30,09 M nút, NPS 713 k → 732 k (thế 1–2 giờ tìm ra mate ở độ sâu 7) | Agent Opus / high: ~203 k token, ~18,5 phút. Mức 5 giờ trước khi chạy: 4 %. Cần gate (B4): chú ý chi phí lọc root ~6 ms ở 150 ms |
-| B2 | **xong code, chưa gate** (2026-11-30 07:21) | Threat guard từ null-move (`s <= -VALUE_MATE_BOUND`), tắt futility/LMP/quiet-drop-gen, skip LMR khi threat=true hoặc best là mated. Bench 7: 30.09M → 37.70M nút, NPS 732k → 562k. perft 4 = 26 244 OK. | Agent Opus / medium: code xong, chờ audit B3 rồi gate B4 |
-| B3 | **audit** (running) | — | Agent rules-auditor đang chạy, chờ kết quả |
-| B4 | **gate** (pending) | — | Chờ B3 PASS, rồi chạy gate B1–B2 (match-referee chạy trực tiếp vì cấu hình) |
-| B5–B16 | **B5 running** | — | Agent engine-dev đang code B5 (SEE, continuation history) |
+| B1 | xong code; **lỗi đã sửa** | Bản gốc `Kijin_v1-3rc`: lọc root bằng `-qsearch` cho mọi nước gốc → khi tay nhiều quân (hàng nghìn nước thả) tốn hết 135 ms, không xong nổi độ sâu 1 và đi nước thả bừa vào góc. Gate thật: **0–29** vs v1-2. Sửa: lọc root chỉ bằng `mate1ply` (commit `4a8272a`). | Ước tính "~6 ms" trong báo cáo B1 là sai |
+| B2 | xong code | Cảnh báo chiếu hết qua null-move: tắt LMP/futility/LMR khi bị đe dọa; không LMR khi best là bị mate. perft 4 = 26 244. | commit `9022c29` |
+| B3 | **PASS** | audit 1 004 thế (seed 91), 202 866 nước, 0 lệch | |
+| B4 | **chưa đạt** | `Kijin_v1-3f` (B1 sửa + B2) vs v1-2: **11–18** (−86 Elo, dừng sớm theo LOS ≤ 0,03). CPU bị quá tải trong lúc chạy (có trận Homei v4-9 vs v4-6 4 worker chạy song song, không phải của Kijin). | Không giữ riêng B1+B2; gate cả gói ở B7 |
+| B5 | xong code | SEE chính xác cho chồng (make/unmake, quân nhỏ nhất ăn trước); sắp nước theo SEE; cắt nước ăn thua SEE trong qsearch và ở độ sâu ≤ 4; continuation history (ply −1, −2); capture history; history kiểu gravity có phạt. Bench 6/7 giảm nút. | commit `07b2c49` |
+| B6 | **PASS** | audit 1 004 thế (seed 92), 0 lệch; selfcheck 2000 OK | |
+| B7 | **đang chạy** | gói B5 vs v1-2 | |
+| B8 | xong tune, chờ gate | HCE tuyến tính 31 trọng số; tune elmo loss trên 630 k thế gen0: val 0,6646 → 0,6540, K = 1410. `release/Kijin_v1-4t.exe` | `reports/tune_hce_20261130_0743.json` |
+| B9–B16 | chưa chạy | — | |

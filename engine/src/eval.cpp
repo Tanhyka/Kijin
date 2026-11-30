@@ -13,22 +13,23 @@ constexpr int PV_VALUE[NPT] = {0, 520, 480, 400, 380, 950, 850, 100};
 
 // Weight layout (see eval_features): [0..7) top material T..B, [7..14) under-top material,
 // [14..21) hand, [21..23) reserve LONG/PHUONG, 23 mobility, 24..30 danger terms, 30 tempo.
+// Tuned 2026-11-30 (tools/tune_hce.py on gen0, K = 1410, lambda 0.33; reports/tune_hce_20261130_0743.json).
 int EVW[EVAL_NW] = {
     // top of stack (types TUONG..BINH)
-    520, 480, 400, 380, 950, 850, 100,
-    // under the top (92 %)
-    478, 441, 368, 349, 874, 782, 92,
-    // hand (112 %)
-    582, 537, 448, 425, 1064, 952, 112,
+    546, 427, 277, 230, 670, 533, 127,
+    // under the top
+    398, 281, 235, 195, 403, 296, 122,
+    // hand
+    461, 287, 435, 320, 537, 475, 128,
     // reserve LONG, PHUONG
     950, 850,
     // mobility
-    3,
+    6,
     // danger: king-zone attacks, attacked zone squares, hand*drop holes, hand*attacked squares,
     // few escapes, few escapes * hand count
-    -10, -18, -6, -8, -40, -10,
+    -18, -42, -13, -18, -43, -10,
     // tempo
-    12,
+    23,
 };
 
 int piece_value(int t) { return PV_VALUE[t]; }
