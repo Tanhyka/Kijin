@@ -7,7 +7,7 @@ Usage: py -3.12 -I tools/run_checks.py [--exe build-clang/kijin.exe] [--only f01
        [--positions file.lppn]   (B6/B8 mid-game positions, one LPPN per line; default: randpos)
        [--tools-root DIR]        (tree whose tools/match.py is tested; default: this tree)
 """
-import argparse, base64, importlib.util, json, pathlib, queue, random, subprocess, sys, threading, time
+import argparse, base64, importlib.util, json, pathlib, queue, random, re, subprocess, sys, threading, time
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "ref" / "gui"))
@@ -560,9 +560,136 @@ def t_b8(a):
     return f"bench {benches[0]}, {rid} searches"
 
 
+# ------------------------------------------------------------------ tests: pre-NNUE plan P0 (reports/2026-12-01_pre_nnue_plan.md)
+
+def t_f14(a):
+    """F-14 / P0.1: UBSan build must not report signed overflow in move ordering (search 500 ms)."""
+    import os
+    asan = pathlib.Path(a.asan_exe)
+    check(asan.exists(), f"ASan build missing: {asan} (tools\\build.bat asan)")
+    env = dict(os.environ)
+    env["PATH"] = a.clang_rt + os.pathsep + env["PATH"]
+    text = "x\nsearch 500\nquit\n"
+    p = subprocess.run([str(asan)], input=text, capture_output=True, text=True, timeout=120, env=env)
+    check(p.returncode == 0, f"ASan search exit {p.returncode}: {(p.stderr or p.stdout)[:160]}")
+    check("runtime error" not in p.stderr, "UBSan runtime error")
+    return "ASan+UBSan search 500 clean"
+
+
+def t_f15(a):
+    """F-15 / P0.1: position / setoption / newgame sent during 'go infinite' must not wedge the engine."""
+    for cmd in ("position", "setoption name Hash value 16", "newgame"):
+        e = Proto(a.exe)
+        try:
+            st = export_game(Game())
+            e.position(st)
+            e.send("go id 1 infinite")
+            time.sleep(0.2)
+            e.send("position state64 " + enc(st) if cmd == "position" else cmd)
+            time.sleep(0.3)
+            e.send("stop")
+            e.wait(lambda l: l.startswith("bestmove id 1 "), 5)
+        finally:
+            code, secs = e.close(2)
+        check(code == 0, f"'{cmd.split()[0]}': quit exit {code} after {secs:.1f}s")
+    return "3 commands during go infinite: bestmove + quit ok"
+
+
+def t_k02(a):
+    """K-02 / P0.2: a second 'go' while searching must not wedge the engine (previous search is stopped)."""
+    e = Proto(a.exe)
+    try:
+        e.position(export_game(Game()))
+        e.send("go id 1 infinite")
+        time.sleep(0.2)
+        e.send("go id 2 movetime 100")
+        e.wait(lambda l: l.startswith("bestmove id 1 "), 3)
+        e.wait(lambda l: l.startswith("bestmove id 2 "), 3)
+    finally:
+        code, _ = e.close(2)
+    check(code == 0, f"quit exit {code}")
+    return "go during go: both bestmoves, quit ok"
+
+
+def t_k04(a):
+    """K-04 / P0.2: 'go' with only the opponent's clock (or none) must still end (default movetime 1000)."""
+    e = Proto(a.exe)
+    try:
+        e.position(export_game(Game()))  # CAM to move
+        t0 = time.perf_counter()
+        e.send("go id 1 xanhtime 5000")
+        e.wait(lambda l: l.startswith("bestmove id 1 "), 3)
+        dt = time.perf_counter() - t0
+        t0 = time.perf_counter()
+        e.send("go id 2")
+        e.wait(lambda l: l.startswith("bestmove id 2 "), 3)
+        dt2 = time.perf_counter() - t0
+    finally:
+        e.close()
+    return f"no own clock: bestmove after {dt:.2f}s / {dt2:.2f}s"
+
+
+def t_k03(a):
+    """K-03 / P0.3: a rejected 'position' leaves the previous root and repetition history untouched."""
+    e = Proto(a.exe)
+    try:
+        g = Game()
+        st = export_game(g)
+        check(e.position(st).startswith("positionok"), "good position rejected")
+        e.send("histsize")
+        before = e.wait(lambda l: l.startswith("histsize"), 3)[-1]
+        bad = json.loads(json.dumps(st))
+        bad["repetition"]["entries"][0]["position"] = {"board": []}
+        r = e.position(bad)
+        check(r.startswith("error"), f"bad history accepted: {r[:40]}")
+        e.send("histsize")
+        after = e.wait(lambda l: l.startswith("histsize"), 3)[-1]
+    finally:
+        e.close()
+    check(before == after, f"history changed by a rejected position: {before} -> {after}")
+    return before
+
+
+def t_k15(a):
+    """K-15 / P0.4: malformed option values are rejected, not read as 0."""
+    e = Proto(a.exe)
+    try:
+        for name in ("MoveOverhead", "Threads"):
+            e.send(f"setoption name {name} value abc")
+            r = e.wait(lambda l: l.startswith("optionok") or l.startswith("error"), 5)[-1]
+            check(r.startswith("error"), f"{name}=abc accepted: {r[:60]}")
+        e.send("isready")
+        e.wait(lambda l: l == "readyok", 3)
+    finally:
+        e.close()
+    return "abc rejected"
+
+
+def t_k12(a):
+    """K-12 / P0.6: selfcheck reports the largest move list seen (must stay well below 4096)."""
+    rc, out = dev(a.exe, ["selfcheck 300 7 200"], 300)
+    check(rc == 0, f"selfcheck exit {rc}")
+    line = [l for l in out if l.startswith("OK ")]
+    check(line and "maxmoves=" in line[0], "no maxmoves= in selfcheck output")
+    mm = int(line[0].split("maxmoves=")[1].split()[0])
+    check(mm < 3000, f"maxmoves {mm}")
+    return f"maxmoves={mm}"
+
+
+def t_k14(a):
+    """K-14 / P0.7: handshake names the version; OwnBook default is 0 (no book yet)."""
+    p = subprocess.run([a.exe], input="clp 1\nquit\n", capture_output=True, text=True, timeout=20)
+    names = [l for l in p.stdout.splitlines() if l.startswith("id name ")]
+    check(names and re.match(r"id name Kijin v\d+-\d+", names[0]), f"id line: {names[:1]}")
+    ob = [l for l in p.stdout.splitlines() if l.startswith("option name OwnBook")]
+    check(ob and "default 0" in ob[0], f"OwnBook line: {ob[:1]}")
+    return names[0]
+
+
 TESTS = [("f01", t_f01), ("f02", t_f02), ("f03", t_f03), ("f04", t_f04), ("f06", t_f06), ("f07", t_f07),
-         ("f08", t_f08), ("f09", t_f09), ("f10", t_f10), ("b3", t_b3), ("b4", t_b4), ("b5", t_b5),
-         ("b6", t_b6), ("b8", t_b8)]
+         ("f08", t_f08), ("f09", t_f09), ("f10", t_f10), ("f14", t_f14), ("f15", t_f15), ("k02", t_k02),
+         ("k03", t_k03), ("k04", t_k04), ("k12", t_k12), ("k14", t_k14), ("k15", t_k15),
+         ("b3", t_b3), ("b4", t_b4), ("b5", t_b5), ("b6", t_b6), ("b8", t_b8)]
 
 
 def main():
@@ -572,6 +699,8 @@ def main():
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--positions", help="mid-game LPPN file for B6/B8")
     ap.add_argument("--tools-root", default=str(ROOT))
+    ap.add_argument("--asan-exe", default=str(ROOT / "build-asan" / "kijin.exe"))
+    ap.add_argument("--clang-rt", default=r"C:\Program Files\LLVM\lib\clang\23\lib\windows")
     a = ap.parse_args()
     a.exe = str(pathlib.Path(a.exe).resolve())
     a.mid = None
