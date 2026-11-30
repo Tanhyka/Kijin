@@ -167,6 +167,10 @@ int Worker::see(Move m) {
     const int d = mv_dst(m), k = mv_kind(m);
     if ((k != MK_SINGLE && k != MK_TEAM) || !pos_.h[d] || pc(pos_.top(d)) == pos_.stm) return 0;
     const int captured = stack_value(pos_, d);
+    // The recapture can win at most the value of what just landed on d, so a victim worth at least
+    // the mover cannot lose material: only the sign (and "not below -150*depth") is ever used (P2.3).
+    const int mover = k == MK_TEAM ? stack_value(pos_, mv_src(m)) : piece_value(mv_ptype(m));
+    if (captured >= mover) return captured - mover;
     Undo u;
     pos_.make(m, u);
     const int v = captured - see_rec(d, 1);
@@ -267,7 +271,7 @@ int Worker::qsearch(int alpha, int beta, int ply, int qd) {
     int best = stand;
 
     MoveList ps;
-    pos_.gen_pseudo(ps);
+    pos_.gen_pseudo(ps, GEN_BOARD);  // captures only: drops are never captures (P2.1)
     Move caps[512];
     int val[512], n = 0;
     for (int i = 0; i < ps.n && n < 512; ++i) {
@@ -405,7 +409,6 @@ int Worker::search(int alpha, int beta, int depth, int ply, bool pv_node) {
         }
         pos_.gen_legal(ml, what);
         legal_total += ml.n;
-        int sc[4096];
         if (root_list) {  // keep only the allowed root moves (ordered like any other node)
             int n = 0;
             for (int i = 0; i < ml.n; ++i) {
@@ -433,10 +436,9 @@ int Worker::search(int alpha, int beta, int depth, int ply, bool pv_node) {
             else if (m == killers_[ply][1]) s = (1 << 27) + 1;
             else if (k == MK_DROP) s = quiet_stat(m) + (pos_.may_give_check(m) ? (1 << 26) : 0);
             else s = quiet_stat(m) - (mv_rot(m) ? 8 : 0);
-            sc[i] = s;
+            keyed[i] = (uint64_t(uint32_t(s) + (1u << 30)) << 32) | m;
         }
 
-        for (int i = 0; i < ml.n; ++i) keyed[i] = (uint64_t(uint32_t(sc[i]) + (1u << 30)) << 32) | ml.m[i];
         for (int i = 0; i < ml.n; ++i) {
             if (i < LAZY) {
                 int bi = i;
@@ -476,6 +478,7 @@ int Worker::search(int alpha, int beta, int depth, int ply, bool pv_node) {
             const int captured_type = capture ? pt(pos_.top(d)) : 0;
 
             pos_.make(m, u);
+            eng_->tt_prefetch(pos_.key);
             if (occurrences(pos_.key, ply) >= 3) {
                 pos_.unmake(u);
                 const int s = -VALUE_MATE + ply + 1;  // Thien Nhat Thu: mover loses

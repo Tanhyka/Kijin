@@ -387,6 +387,20 @@ int main() {
             maxply = std::max(1, maxply);  // rnd() % maxply below (F-04)
             if (!random_walk(n, seed, maxply, cmd == "randpos", cmd != "randpos", cmd == "mate1check")) exit_code = 1;
             if (cmd == "randpos") std::cout << "end" << std::endl;
+        } else if (cmd == "evalbench") {
+            // evalbench [iterations]: ns per evaluate() / gen_legal() / attacked-based in_check on the current position
+            int iters = 200000;
+            is >> iters;
+            iters = std::max(1, iters);
+            auto t0 = std::chrono::steady_clock::now();
+            int64_t sink = 0;
+            for (int i = 0; i < iters; ++i) sink += evaluate(pos);
+            const double ev = std::chrono::duration<double, std::nano>(std::chrono::steady_clock::now() - t0).count() / iters;
+            t0 = std::chrono::steady_clock::now();
+            MoveList ml;
+            for (int i = 0; i < iters / 10; ++i) { pos.gen_legal(ml); sink += ml.n; }
+            const double gl = std::chrono::duration<double, std::nano>(std::chrono::steady_clock::now() - t0).count() / (iters / 10 + 1e-9);
+            std::cout << "evalbench eval_ns " << ev << " gen_legal_ns " << gl << " moves " << ml.n << " (" << (sink & 1) << ")" << std::endl;
         } else if (cmd == "mate1") {
             // mate1 [iterations]: mate-in-one on the current position, with time per call
             int iters = 100000;

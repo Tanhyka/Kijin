@@ -3,6 +3,7 @@
 #include <atomic>
 #include <chrono>
 #include <cstdint>
+#include <immintrin.h>
 #include <functional>
 #include <memory>
 #include <unordered_map>
@@ -115,6 +116,7 @@ public:
 
     // shared state used by workers
     bool tt_probe(uint64_t key, TTData& out) const;
+    void tt_prefetch(uint64_t key) const { _mm_prefetch(reinterpret_cast<const char*>(&tt_[key & tt_mask_]), _MM_HINT_T0); }
     void tt_store(uint64_t key, Move m, int score, int depth, int bound, int ply);
     void check_time();
     uint64_t total_nodes() const;

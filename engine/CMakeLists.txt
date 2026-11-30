@@ -32,3 +32,22 @@ if(KIJIN_SANITIZE)
   target_link_directories(kijin PRIVATE "${KIJIN_CLANG_RT_DIR}")
   target_link_libraries(kijin PRIVATE clang_rt.asan_dynamic-x86_64 clang_rt.asan_dynamic_runtime_thunk-x86_64)
 endif()
+
+# Profile-guided / link-time optimisation (clang-cl only; driven by toolsuild_pgo.bat).
+#   KIJIN_PGO_GEN=ON  -> instrumented exe; run `bench`, then llvm-profdata merge
+#   KIJIN_PGO_USE=<merged .profdata> -> optimised exe
+#   KIJIN_LTO=ON      -> thin LTO
+option(KIJIN_PGO_GEN "Instrumented build for PGO (clang-cl)" OFF)
+set(KIJIN_PGO_USE "" CACHE FILEPATH "Merged .profdata to optimise with (clang-cl)")
+option(KIJIN_LTO "Thin LTO (clang-cl)" OFF)
+if(KIJIN_PGO_GEN)
+  target_compile_options(kijin PRIVATE -fprofile-instr-generate)
+  target_link_options(kijin PRIVATE -fprofile-instr-generate)
+endif()
+if(KIJIN_PGO_USE)
+  target_compile_options(kijin PRIVATE -fprofile-instr-use=${KIJIN_PGO_USE} -Wno-profile-instr-unprofiled -Wno-profile-instr-out-of-date)
+endif()
+if(KIJIN_LTO)
+  target_compile_options(kijin PRIVATE -flto=thin)
+  target_link_options(kijin PRIVATE -flto=thin -fuse-ld=lld)
+endif()
