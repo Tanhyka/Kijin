@@ -4,3 +4,5 @@
 | :--- | :--- | :--- | :--- |
 | 2026-11-28 | Qsearch: thêm nước chiếu yên tĩnh ở ply đầu và tìm tiếp nước thoát | bench vị trí 1: 4.1M → 10.8M nút ở độ sâu 6 | Cây nổ (thả quân chiếu rất nhiều); chưa gate |
 | 2026-11-28 | Qsearch: chỉ phát hiện chiếu hết 1 nước (gen_legal cho mỗi nước chiếu) | NPS ~20k (từ ~250k) | Quá đắt; cần bộ sinh nước thoát chiếu riêng (king moves → bắt quân chiếu → chặn/thả) có thoát sớm |
+| 2026-11-30 | B1 bản gốc: lọc root bằng `-qsearch` cho mọi nước gốc | gate **0–29** vs v1-2 | Hàng nghìn nước thả → hết 135 ms trước khi xong độ sâu 1; thay bằng lọc chỉ dùng mate1ply |
+| 2026-11-30 | mate1ply ở mọi lần vào qsearch (B1) | B1+B2: 11–18; gói B5: 112–132 (244 ván) vs v1-2 | NPS tụt 30–40 % ở thế tay nhiều quân; đã bỏ (commit `7ec309c`), giữ mate1 trong search chính |

@@ -1,6 +1,6 @@
 # Tiến độ lô tuần 1 (theo `reports/plan_tuan1_buoc.md`)
 
-**Checkpoint (2026-11-30 07:50):** đang gate gói B5 (`release/Kijin_v1-4rc.exe`) vs `Kijin_v1-2` → `reports/gate_B5pkg_20261130.log`, `games/gate_B5pkg/`. Bản kế tiếp đã build sẵn: `release/Kijin_v1-4t.exe` (B5 + HCE đã tune, B8). Nếu bị ngắt: chạy lại gate còn dang dở, rồi gate `Kijin_v1-4t` vs bản thắng.
+**Checkpoint (2026-11-30 08:20):** đang gate `release/Kijin_v1-4tq.exe` (B1 sửa + B2 + B5 + HCE tune B8 + bỏ mate1 trong qsearch, commit `7ec309c`) vs `Kijin_v1-2` → `reports/gate_B8tq_20261130.log`, `games/gate_B8tq/`. Nếu bị ngắt: chạy lại đúng lệnh gate này (`--name gate_B8tq_2`). Nếu đạt H1 → bản giữ là `Kijin_v1-4tq`, sang B10 (bậc thang v3-2) rồi B11. Nếu không đạt → tách: gate `Kijin_v1-3f`-style bản không mate1-qsearch để tìm phần gây yếu.
 
 **Mục tiêu cập nhật 2026-11-30:** mốc 5 = Homei_v4-9 (điều kiện thắng); mốc 4 = Homei_v4-6_nnue (bậc thang thường). `opponents/Homei_v4-9.exe` đã sao chép; ladder có thêm bậc `v4-9`.
 
@@ -12,6 +12,6 @@
 | B4 | **chưa đạt** | `Kijin_v1-3f` (B1 sửa + B2) vs v1-2: **11–18** (−86 Elo, dừng sớm theo LOS ≤ 0,03). CPU bị quá tải trong lúc chạy (có trận Homei v4-9 vs v4-6 4 worker chạy song song, không phải của Kijin). | Không giữ riêng B1+B2; gate cả gói ở B7 |
 | B5 | xong code | SEE chính xác cho chồng (make/unmake, quân nhỏ nhất ăn trước); sắp nước theo SEE; cắt nước ăn thua SEE trong qsearch và ở độ sâu ≤ 4; continuation history (ply −1, −2); capture history; history kiểu gravity có phạt. Bench 6/7 giảm nút. | commit `07b2c49` |
 | B6 | **PASS** | audit 1 004 thế (seed 92), 0 lệch; selfcheck 2000 OK | |
-| B7 | **đang chạy** | gói B5 vs v1-2 | |
+| B7 | **không đạt** | gói B5 (`Kijin_v1-4rc`, còn mate1 trong qsearch) vs v1-2: **112–132** sau 244 ván (−28 Elo, LOS 0,10); dừng tay vì không thể lên H1. Nghi phạm chính: mate1ply ở mọi lần vào qsearch làm NPS tụt ~30–40 % ở thế tay nhiều quân (515 k → 300–355 k nps). | Ghi vào `rejected.md` |
 | B8 | xong tune, chờ gate | HCE tuyến tính 31 trọng số; tune elmo loss trên 630 k thế gen0: val 0,6646 → 0,6540, K = 1410. `release/Kijin_v1-4t.exe` | `reports/tune_hce_20261130_0743.json` |
 | B9–B16 | chưa chạy | — | |
