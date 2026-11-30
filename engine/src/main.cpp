@@ -98,6 +98,38 @@ bool verify_mate1(Position& pos, std::string& why) {
     return true;
 }
 
+// LPPN of the left-right mirror image (columns reversed, facing 1 <-> 3).
+std::string mirror_lppn(const Position& p) {
+    std::string txt = p.lppn();
+    // rebuild the board field row by row from the stacks
+    std::string board;
+    for (int r = 0; r < 9; ++r) {
+        if (r) board += '/';
+        int empty = 0;
+        for (int c = 0; c < 9; ++c) {
+            const int s = r * 9 + (8 - c);
+            if (!p.h[s]) { ++empty; continue; }
+            if (empty) { board += char('0' + empty); empty = 0; }
+            auto tok = [&](Piece q) {
+                char ch = PTYPE_CHAR[pt(q)];
+                if (pc(q) == XANH) ch = char(ch + 32);
+                const int f = pf(q);
+                board += ch;
+                board += char('0' + (f == 1 ? 3 : f == 3 ? 1 : f));
+            };
+            if (p.h[s] == 1) tok(p.stk[s][0]);
+            else {
+                board += '[';
+                for (int l = 0; l < p.h[s]; ++l) tok(p.stk[s][l]);
+                board += ']';
+            }
+        }
+        if (empty) board += char('0' + empty);
+    }
+    const size_t a = txt.find(' ') + 1, b = txt.find(' ', a);
+    return txt.substr(0, a) + board + txt.substr(b);
+}
+
 // Verifies the incremental key, then make/unmake round trip for every legal move.
 bool verify_node(Position& pos, std::string& why) {
     if (!verify_mate1(pos, why)) return false;
@@ -387,6 +419,36 @@ int main() {
             maxply = std::max(1, maxply);  // rnd() % maxply below (F-04)
             if (!random_walk(n, seed, maxply, cmd == "randpos", cmd != "randpos", cmd == "mate1check")) exit_code = 1;
             if (cmd == "randpos") std::cout << "end" << std::endl;
+        } else if (cmd == "eval") {
+            std::cout << "eval " << evaluate(pos) << std::endl;
+        } else if (cmd == "evalsym") {
+            // evalsym <n> <seed> <maxply>: evaluate(pos) must equal evaluate(left-right mirror) (P4 test)
+            int n = 200, maxply = 120;
+            uint64_t seed = 1;
+            is >> n >> seed >> maxply;
+            maxply = std::max(1, maxply);
+            rng_state = seed * 0x9E3779B97F4A7C15ULL + 1;
+            int checked = 0, bad = 0;
+            while (checked < n) {
+                Position p;
+                p.set_startpos();
+                const int len = 1 + int(rnd() % uint64_t(maxply));
+                for (int i = 0; i < len; ++i) {
+                    MoveList ml;
+                    p.gen_legal(ml);
+                    if (ml.n == 0) break;
+                    Undo u;
+                    p.make(ml.m[rnd() % uint64_t(ml.n)], u);
+                }
+                Position m;
+                if (!m.set_lppn(mirror_lppn(p))) { std::cout << "FAIL mirror lppn rejected" << std::endl; exit_code = 1; break; }
+                ++checked;
+                if (evaluate(p) != evaluate(m)) {
+                    if (++bad <= 3) std::cout << "ASYM " << p.lppn() << " " << evaluate(p) << " vs " << evaluate(m) << std::endl;
+                }
+            }
+            std::cout << "evalsym checked=" << checked << " asymmetric=" << bad << std::endl;
+            if (bad) exit_code = 1;
         } else if (cmd == "evalbench") {
             // evalbench [iterations]: ns per evaluate() / gen_legal() / attacked-based in_check on the current position
             int iters = 200000;

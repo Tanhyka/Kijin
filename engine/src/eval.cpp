@@ -7,9 +7,6 @@
 
 namespace kijin {
 
-namespace {
-constexpr int PV_VALUE[NPT] = {0, 520, 480, 400, 380, 950, 850, 100};
-}
 
 // Weight layout (see eval_features): [0..7) top material T..B, [7..14) under-top material,
 // [14..21) hand, [21..23) reserve LONG/PHUONG, 23 mobility, 24..30 danger terms, 30 tempo.
@@ -45,11 +42,24 @@ int EVW[EVAL_NW] = {
     51, 64,
 };
 
-int piece_value(int t) { return PV_VALUE[t]; }
+// Material swing of capturing a piece (SEE, capture ordering, delta pruning): the tuned value of the
+// piece on the board plus the tuned value of holding it in hand afterwards (P4, K-11: one scale for
+// eval and search; it used to be a separate hand-written table).
+namespace {
+struct PieceSwing {
+    int v[NPT];
+    PieceSwing() {
+        v[VUONG] = 0;
+        for (int t = 1; t < NPT; ++t) v[t] = EVW[t - 1] + EVW[14 + t - 1];
+    }
+} const SWING;
+}  // namespace
+
+int piece_value(int t) { return SWING.v[t]; }
 
 int stack_value(const Position& p, int s) {
     int v = 0;
-    for (int l = 0; l < p.h[s]; ++l) v += PV_VALUE[pt(p.stk[s][l])];
+    for (int l = 0; l < p.h[s]; ++l) v += SWING.v[pt(p.stk[s][l])];
     return v;
 }
 

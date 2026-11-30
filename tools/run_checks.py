@@ -686,9 +686,18 @@ def t_k14(a):
     return names[0]
 
 
+def t_p4sym(a):
+    """P4: the evaluation is invariant under a left-right mirror (columns reversed, facing 1 <-> 3)."""
+    rc, out = dev(a.exe, [f"evalsym 2000 {a.seed} 150"], 300)
+    check(rc == 0, f"evalsym exit {rc}: {[l for l in out if 'ASYM' in l or 'FAIL' in l][:2]}")
+    line = [l for l in out if l.startswith("evalsym ")]
+    check(line and "asymmetric=0" in line[0], f"evalsym: {line[:1]}")
+    return line[0]
+
+
 TESTS = [("f01", t_f01), ("f02", t_f02), ("f03", t_f03), ("f04", t_f04), ("f06", t_f06), ("f07", t_f07),
          ("f08", t_f08), ("f09", t_f09), ("f10", t_f10), ("f14", t_f14), ("f15", t_f15), ("k02", t_k02),
-         ("k03", t_k03), ("k04", t_k04), ("k12", t_k12), ("k14", t_k14), ("k15", t_k15),
+         ("k03", t_k03), ("k04", t_k04), ("k12", t_k12), ("k14", t_k14), ("k15", t_k15), ("p4sym", t_p4sym),
          ("b3", t_b3), ("b4", t_b4), ("b5", t_b5), ("b6", t_b6), ("b8", t_b8)]
 
 
