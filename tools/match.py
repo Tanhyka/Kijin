@@ -16,7 +16,7 @@ Example:
 Heavy-work rule: unless --light is given, a new game is started only while tools/window.py says OPEN,
 and the match stops (resumable with --resume) when the window closes.
 """
-import argparse, base64, json, math, pathlib, random, subprocess, sys, threading, time
+import argparse, base64, json, math, pathlib, queue, random, subprocess, sys, threading, time
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "ref" / "gui"))
@@ -69,17 +69,30 @@ class EngineProc:
     def send(self, s):
         self.p.stdin.write(s + "\n"); self.p.stdin.flush()
 
+    def _reader(self):
+        for line in self.p.stdout:
+            self._q.put(line)
+        self._q.put(None)
+
     def until(self, pred, timeout):
+        # stdout is read by a thread, so the deadline holds even if the engine prints nothing (F-09)
+        if not hasattr(self, "_q"):
+            self._q = queue.Queue()
+            threading.Thread(target=self._reader, daemon=True).start()
         out, end = [], time.monotonic() + timeout
         while True:
-            line = self.p.stdout.readline()
-            if not line:
+            left = end - time.monotonic()
+            if left <= 0:
+                raise TimeoutError("engine timeout")
+            try:
+                line = self._q.get(timeout=left)
+            except queue.Empty:
+                raise TimeoutError("engine timeout")
+            if line is None:
                 raise RuntimeError("engine exited")
             line = line.strip(); out.append(line)
             if pred(line):
                 return out
-            if time.monotonic() > end:
-                raise TimeoutError("engine timeout")
 
     def go(self, state, go_args, timeout_s):
         self.send("position state64 " + enc(state))
