@@ -257,10 +257,8 @@ int Worker::qsearch(int alpha, int beta, int ply, int qd) {
         return non_rep ? best : 0;
     }
 
-    if (qd == 0) {
-        const int s = mate1_score(ply);
-        if (s) return s;
-    }
+    // (no mate1ply here: at every qsearch entry it cost ~30 % NPS in positions with full hands;
+    // the main search still runs it on TT misses)
 
     const int stand = evaluate(pos_);
     if (stand >= beta) return stand;
