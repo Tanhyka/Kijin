@@ -1,6 +1,6 @@
 # Tiến độ lô tuần 1 (theo `reports/plan_tuan1_buoc.md`)
 
-**Checkpoint (2026-11-30 08:22):** bản giữ hiện tại **`release/Kijin_v1-4.exe`** (= `Kijin_v1-4tq`, commit `7ec309c`). Đang chạy B10: `tools/ladder.py --kijin release/Kijin_v1-4.exe --start v3-2 --minutes 90` → `reports/ladder_run_v1-4_20261130.log`. Nếu bị ngắt: chạy lại lệnh đó. Tiếp theo: B11 (pruning + LMR) trên nền v1-4, gate vs v1-4.
+**Checkpoint (2026-11-30 08:22):** bản giữ hiện tại **`release/Kijin_v1-4.exe`** (= `Kijin_v1-4tq`, commit `7ec309c`). B10 xong: **qua mốc 1** (v3-2), qua v3-3, dừng ở v4. Tiếp theo: B11 (pruning + LMR) trên nền v1-4, gate vs v1-4; rồi B13, B15 (bậc thang lại từ v4).
 
 **Mục tiêu cập nhật 2026-11-30:** mốc 5 = Homei_v4-9 (điều kiện thắng); mốc 4 = Homei_v4-6_nnue (bậc thang thường). `opponents/Homei_v4-9.exe` đã sao chép; ladder có thêm bậc `v4-9`.
 
@@ -15,5 +15,5 @@
 | B7 | **không đạt** | gói B5 (`Kijin_v1-4rc`, còn mate1 trong qsearch) vs v1-2: **112–132** sau 244 ván (−28 Elo, LOS 0,10); dừng tay vì không thể lên H1. Nghi phạm chính: mate1ply ở mọi lần vào qsearch làm NPS tụt ~30–40 % ở thế tay nhiều quân (515 k → 300–355 k nps). | Ghi vào `rejected.md` |
 | B8 | xong tune, chờ gate | HCE tuyến tính 31 trọng số; tune elmo loss trên 630 k thế gen0: val 0,6646 → 0,6540, K = 1410. `release/Kijin_v1-4t.exe` | `reports/tune_hce_20261130_0743.json` |
 | B9 | **ĐẠT** | `Kijin_v1-4tq` (B5 + HCE tune + bỏ mate1 trong qsearch) vs v1-2: **21–3** (24 ván, +338 Elo, LOS 0,9999, dừng sớm H1). Phát hành `release/Kijin_v1-4.exe`. | `reports/gate_B8tq_20261130.log` |
-| B10 | **đang chạy** | bậc thang từ v3-2, 150 ms | |
+| B10 | **QUA MỐC 1** | `Kijin_v1-4`: v3-2 **19–6** (+200, LOS 0,995), v3-3 **19–4–1** (+255), v4 **33–48** (−65, dừng). Homei hết giờ 3/3/2 ván. Elo ≈ 2300 → đã ghi `Engineimproving.md` + `CLP_engine_manager/Kijin.md` | `reports/ladder_Kijin_v1-4_20261130_0833.json` |
 | B11–B16 | chưa chạy | — | |

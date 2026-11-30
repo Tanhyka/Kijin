@@ -66,13 +66,18 @@ Khi qua mỗi mốc: cập nhật Elo của Kijin vào `CLP_engine_manager/Engin
 | `Kijin_v1-4` | 2026-11-30 | mate1ply chính xác trong search (TT miss), lọc root bằng mate1ply; cảnh báo chiếu hết qua null-move; SEE chồng + continuation/capture history; HCE tuyến tính tune elmo loss trên gen0 — gate vs v1-2: **21–3** (24 ván, LOS 0.9999). (Các bản trung gian v1-3rc/v1-3f/v1-4rc không đạt, xem `reports/rejected.md`.) | clang-cl, ~0.45 Mnps trung cuộc | — |
 
 ## 4b. Mốc người dùng đặt (2026-11-28)
-Năm mốc phải vượt theo thứ tự: **(1) Homei_v3-2 → (2) Homei_v4-1 → (3) Homei_v4-4 → (4) Homei_v4-6_nnue → (5) Homei_v4-9** (mốc 5 = điều kiện thắng ở mục 1; thêm 2026-11-30). Mỗi mốc vượt bằng cổng ladder (`tools/ladder.py`: > 55 % và LOS ≥ 95 %, hoặc ≥ 80 % sau 60 ván), đo ở 150 ms, 1 luồng. Trạng thái: chưa vượt mốc nào; bản hiện tại `Kijin_v1-2` đang ở mức Homei v2.
+Năm mốc phải vượt theo thứ tự: **(1) Homei_v3-2 → (2) Homei_v4-1 → (3) Homei_v4-4 → (4) Homei_v4-6_nnue → (5) Homei_v4-9** (mốc 5 = điều kiện thắng ở mục 1; thêm 2026-11-30). Mỗi mốc vượt bằng cổng ladder (`tools/ladder.py`: > 55 % và LOS ≥ 95 %, hoặc ≥ 80 % sau 60 ván), đo ở 150 ms, 1 luồng. Trạng thái (2026-11-30): **đã qua mốc 1** (`Kijin_v1-4` vs Homei v3-2: 19–6); qua thêm v3-3; đang ở trước Homei v4 (33–48). Mốc kế tiếp: v4-1.
 
 ## 5. Bậc thang Homei (150 ms, 4 luồng, Hash 256)
 
 | Bậc | Kết quả tốt nhất | Phiên bản Kijin | Ngày |
 | :--- | :--- | :--- | :--- |
-| v1 · v2 · v3 · v3-2 · v3-3 · v4 · v4-3 · v4-4 · v4-5 · v4-6_nnue · **v4-9** | *(chưa đánh)* | — | — |
+| **v3-2 (mốc 1) — QUA** | 19–6 (+200, LOS 0.995; Homei hết giờ 3) | `Kijin_v1-4` | 2026-11-30 |
+| v3-3 — qua | 19–4–1 (+255, LOS 0.999; Homei hết giờ 3) | `Kijin_v1-4` | 2026-11-30 |
+| v4 — chưa qua | 33–48 (−65, LOS 0.05) | `Kijin_v1-4` | 2026-11-30 |
+| v4-1 (mốc 2) · v4-2 · v4-3 · v4-4 (mốc 3) · v4-5 · v4-6_nnue (mốc 4) · **v4-9 (mốc 5)** | *(chưa đánh)* | — | — |
+
+Elo ước tính `Kijin_v1-4` ≈ **2300** (mốc v3-2 = 2000, trung bình theo số ván 3 trận; 1 luồng, mẫu nhỏ) — đã ghi vào `CLP_engine_manager/Engineimproving.md`.
 
 ## 6. Trạng thái hiện tại
 - `2026-11-28`: P0 xong — cấu trúc thư mục, git, 6 agent, 6 skill, trọng tài tham chiếu (`ref/gui`, `ref/cpp-CLP`), 20 exe Homei trong `opponents/`, repo tham khảo `external/Stockfish`, `external/nnue-pytorch`, công cụ `tools/window.py`, `tools/probe_engine.py`. Tác vụ định kỳ `kijin-daily-run` (thứ 2–6, ~00:05–00:17).
