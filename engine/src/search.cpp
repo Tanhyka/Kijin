@@ -17,15 +17,15 @@ int stack_value(const Position& p, int s);  // eval.cpp
 
 namespace {
 
-// log-log late move reduction table in 1/1024 ply (Stockfish/YaneuraOu style), tuned later by SPSA
+// log-log late move reduction table (Stockfish/YaneuraOu style), tuned later by SPSA
 struct LmrTable {
-    int16_t r[64][256];
+    int8_t r[64][256];
     LmrTable() {
         for (int d = 0; d < 64; ++d)
             for (int m = 0; m < 256; ++m)
-                r[d][m] = int16_t(d < 1 || m < 1 ? 0 : std::lround(1024 * (0.4 + std::log(double(d)) * std::log(double(m)) / 1.9)));
+                r[d][m] = int8_t(d < 1 || m < 1 ? 0 : std::lround(0.4 + std::log(double(d)) * std::log(double(m)) / 1.9));
     }
-    const int16_t* operator[](int d) const { return r[d]; }
+    const int8_t* operator[](int d) const { return r[d]; }
 };
 const LmrTable LMR;
 
@@ -343,10 +343,6 @@ int Worker::search(int alpha, int beta, int depth, int ply, bool pv_node) {
     }
 
     const int static_eval = in_check ? -VALUE_INF : evaluate(pos_);
-    evals_[ply] = static_eval;
-    const bool improving = !in_check && ply >= 2 && evals_[ply - 2] != -VALUE_INF && static_eval > evals_[ply - 2];
-    // move-count pruning limit (YaneuraOu/Stockfish form), for depth <= 8
-    const int lmp_limit = (3 + depth * depth) / (2 - int(improving));
     if (!pv_node && !in_check && depth <= 3 && std::abs(beta) < VALUE_MATE_BOUND && static_eval - 140 * depth >= beta)
         return static_eval;
 
@@ -401,7 +397,7 @@ int Worker::search(int alpha, int beta, int depth, int ply, bool pv_node) {
             what = GEN_ALL;
         }
         if (!board_phase && !pv_node && !in_check && !threat && move_count > 0 && std::abs(alpha) < VALUE_MATE_BOUND && best > -VALUE_MATE_BOUND &&
-            ((depth <= 8 && move_count >= lmp_limit) || (depth <= 3 && static_eval + 120 + 130 * depth <= alpha))) {
+            ((depth <= 5 && move_count >= 3 + depth * depth * 2) || (depth <= 3 && static_eval + 120 + 130 * depth <= alpha))) {
             // every quiet drop would be pruned: skip generating them
             for (int t = 0; t < NPT; ++t)
                 if (pos_.pris[us][t]) { ++non_rep; break; }  // pruned legal drops exist
@@ -456,24 +452,12 @@ int Worker::search(int alpha, int beta, int depth, int ply, bool pv_node) {
 
             const bool quiet = !capture && m != tt_move && m != killers_[ply][0] && m != killers_[ply][1];
             const bool maybe_check = pos_.may_give_check(m);
-            // shallow pruning of quiet, non-checking moves: move count, history, futility on the
-            // reduced depth, and moves that leave the piece hanging (cheap SEE: attacked, undefended)
+            // late-move and futility pruning of quiet, non-checking moves near the leaves
             if (!pv_node && !in_check && !threat && move_count > 0 && quiet && !maybe_check && std::abs(alpha) < VALUE_MATE_BOUND &&
                 best > -VALUE_MATE_BOUND) {  // never prune while every move so far loses (mate scores stay sound)
-                const int stat = quiet_stat(m);
-                const int lmr_d = std::max(0, depth - 1 - LMR[std::min(depth, 63)][std::min(move_count + 1, 255)] / 1024);
-                bool prune = depth <= 8 && move_count >= lmp_limit;
-                prune = prune || (depth <= 4 && stat < -3000 * depth);
-                prune = prune || (lmr_d <= 6 && static_eval + 120 + 130 * lmr_d + stat / 64 <= alpha);
-                if (!prune && lmr_d <= 5 && mv_kind(m) != MK_ROTATE && pos_.attacked(d, other(us))) {
-                    BB defenders = pos_.attackers_to(d, us);
-                    if (mv_kind(m) != MK_DROP) defenders.reset(mv_src(m));  // the mover does not defend itself
-                    if (!defenders) {
-                        const int v = mv_kind(m) == MK_TEAM ? stack_value(pos_, mv_src(m)) : piece_value(mv_ptype(m));
-                        prune = v > 26 * lmr_d * lmr_d;
-                    }
-                }
-                if (prune) {
+                const bool lmp = depth <= 5 && move_count >= 3 + depth * depth * 2;
+                const bool futile = depth <= 3 && static_eval + 120 + 130 * depth <= alpha;
+                if (lmp || futile) {
                     ++non_rep;  // a legal alternative exists (repetition status not needed for pruning)
                     continue;
                 }
@@ -513,24 +497,14 @@ int Worker::search(int alpha, int beta, int depth, int ply, bool pv_node) {
             } else {
                 int r = 0;
                 if (depth >= 3 && move_count > 2 && quiet && !in_check && !threat && best > -VALUE_MATE_BOUND) {
-                    int r1024 = LMR[std::min(depth, 63)][std::min(move_count, 255)];  // 1/1024 ply
-                    if (pv_node) r1024 -= 1024;
-                    if (gives_check) r1024 -= 1024;
-                    if (!improving) r1024 += 512;
-                    if (tt_move != MOVE_NONE && mv_kind(tt_move) != MK_DROP && pos_.h[mv_dst(tt_move)] &&
-                        pc(pos_.top(mv_dst(tt_move))) != us)
-                        r1024 += 512;  // the TT move is a capture: quiet moves are less likely to matter
-                    r1024 -= quiet_stat(m) * 1024 / 12000;  // history: well-behaved moves are reduced less
-                    r = std::clamp((r1024 + 512) / 1024, 0, new_depth - 1);
+                    r = LMR[std::min(depth, 63)][std::min(move_count, 255)];
+                    if (pv_node) --r;
+                    if (gives_check) --r;
+                    r -= quiet_stat(m) / 12000;  // history: well-behaved moves are reduced less
+                    r = std::clamp(r, 0, new_depth - 1);
                 }
                 s = -search(-alpha - 1, -alpha, new_depth - r, ply + 1, false);
-                if (s > alpha && r > 0) {
-                    // doDeeper / doShallower on the re-search
-                    int nd = new_depth;
-                    if (best > -VALUE_MATE_BOUND && s > best + 60 + 2 * new_depth) ++nd;
-                    else if (best > -VALUE_MATE_BOUND && s < best + 10) --nd;
-                    s = -search(-alpha - 1, -alpha, nd, ply + 1, false);
-                }
+                if (s > alpha && r > 0) s = -search(-alpha - 1, -alpha, new_depth, ply + 1, false);
                 if (s > alpha && s < beta && pv_node) s = -search(-beta, -alpha, new_depth, ply + 1, true);
             }
             pos_.unmake(u);
