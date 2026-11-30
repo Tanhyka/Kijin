@@ -1,5 +1,7 @@
 # Tiến độ lô tuần 1 (theo `reports/plan_tuan1_buoc.md`)
 
+**LÔ TUẦN 1 XONG (2026-11-30 11:58).** Bản tốt nhất `release/Kijin_v1-5.exe`. Qua mốc 1; dừng ở v4-1 (mốc 2). Kế hoạch tuần 2: xem mục cuối `reports/2026-11-30_tuan1.md`.
+
 **Checkpoint (2026-11-30 11:48):** gate **ĐẠT**: v1-5rc vs v1-4 **18–6** (24 ván, +191 Elo, LOS 0,993, dừng sớm H1; 0 hết giờ/nước sai). Phát hành `release/Kijin_v1-5.exe`. **Đang chạy B15**: bậc thang từ v4 (`tools/ladder.py --kijin release/Kijin_v1-5.exe --start v4 --minutes 300`, log `reports/ladder_v15_20261130.log`). Nếu bị ngắt: chạy lại với `--start` = bậc chưa xong (xem dòng RESULT trong log).
 
 **Checkpoint (2026-11-30 11:41):** tune xong (L2 1e-6: val 0,64831 → 0,64071; L2 1e-4 chỉ → 0,64447). Trọng số ghi vào `eval.cpp` (commit `211f4d6`), `release/Kijin_v1-5rc.exe`, perft 4 = 26 244, bench 1 373 505 nút. **Đang gate** v1-5rc vs v1-4 (`reports/gate_v15rc_20261130.log`, `games/gate_v15rc/`). Nếu bị ngắt: chạy lại lệnh gate với `--name gate_v15rc2`, cộng dồn kết quả. Đạt → `Kijin_v1-5`, B15 bậc thang từ v4; không đạt → thử bộ L2 1e-4 (`reports/tune_hce_20261130_1142.json`) hoặc revert, B15 với v1-4.
@@ -25,5 +27,5 @@
 | B11–B12 | **không đạt** (gate 193–207, −12 Elo, LOS 0,24; revert `4aed1d6`) | LMP `(3+d²)/(2−improving)` tới d 8; history pruning; futility theo độ sâu đã giảm; cắt nước để quân bị treo; LMR đơn vị 1/1024 (improving, TT capture, history); doDeeper/doShallower. Thế trung cuộc: độ sâu 6 trong 426 ms (v1-4: 562 ms). | commit `31f6c3a` |
 | B13 | **không đạt** (800 ván 407–393, LOS 0,69; revert) | correction history (theo cấu hình tay, theo nước trước) cộng vào static eval; singular extension (d ≥ 6, gia hạn đôi, multi-cut, gia hạn âm). perft OK. Audit luật không cần (không chạm lõi luật). | commit `602a6ad` |
 | B14 | **ĐẠT** | HCE 101 đặc trưng (bảng hàng, hướng xoay, quân quanh Vương, số loại quân tay), tune gen0+gen1 (~1 M thế, val 0,6483 → 0,6407). `Kijin_v1-5rc` vs v1-4: **18–6** (+191, LOS 0,993). Phát hành `Kijin_v1-5`. | commit `211f4d6` |
-| B15 | đang chạy | bậc thang từ v4 với v1-5 | `reports/ladder_v15_20261130.log` |
-| B16 | chưa chạy | — | |
+| B15 | **xong** | `Kijin_v1-5`: v4 **29–15** (+115, LOS 0,98, qua); v4-1 (mốc 2) **9–19** (−130, chưa qua). Elo ≈ 2450 (thô). | `reports/ladder_Kijin_v1-5_20261130_1152.json` |
+| B16 | **xong** | `reports/2026-11-30_tuan1.md`, cập nhật `Kijin.md` | |

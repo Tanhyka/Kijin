@@ -30,7 +30,7 @@ Kijin xây từ đầu, không dựa vào Homei hay Ryuugin. Đòn bẩy chính 
 
 ## 3. Quy trình (cập nhật 2026-11-30)
 
-**Kế hoạch tuần 1 (mốc 1 — vượt Homei v3-2):** theo bước B1–B16, với agent, mô hình, nỗ lực, thời gian dự kiến và prompt đầy đủ, xem [reports/plan_tuan1_buoc.md](reports/plan_tuan1_buoc.md). Mỗi bước gate hoặc bậc thang chạy máy đều cần bạn duyệt trước.
+**Kế hoạch tuần 1 (mốc 1 — vượt Homei v3-2) — XONG 2026-11-30**, báo cáo [reports/2026-11-30_tuan1.md](reports/2026-11-30_tuan1.md); theo bước B1–B16, với agent, mô hình, nỗ lực, thời gian dự kiến và prompt đầy đủ, xem [reports/plan_tuan1_buoc.md](reports/plan_tuan1_buoc.md). Mỗi bước gate hoặc bậc thang chạy máy đều cần bạn duyệt trước.
 
 **Nguyên tắc vận hành:** không còn lịch tự động (tác vụ `kijin-daily-run` đã tắt). Mọi việc nặng (self-play, bậc thang, SPRT, huấn luyện, trận dài) chỉ chạy khi người dùng yêu cầu trực tiếp. Việc nhẹ (đọc, viết code, build, perft, audit luật) làm được bất cứ lúc nào. Khung giờ `tools/window.py` vẫn là trần an toàn khi chạy việc nặng: thứ 2–6, 00:01–18:00; tối đa 10 luồng + GPU; ≤ 40 GB.
 
@@ -64,20 +64,22 @@ Khi qua mỗi mốc: cập nhật Elo của Kijin vào `CLP_engine_manager/Engin
 | `Kijin_v1-1` | 2026-11-28 | Check extension, LMR log-log, LMP + futility, lọc `may_give_check`, an toàn Vương theo tay đối phương — gate vs v1-0: **25–12** (67.6%, LOS 0.98) | clang-cl | — |
 | `Kijin_v1-2` | 2026-11-28 | Sinh nước theo giai đoạn (bàn + thả-có-thể-chiếu trước, thả yên tĩnh sau và bỏ hẳn khi bị cắt tỉa) — gate vs v1-1: **34–20** (63%, LOS 0.97) | clang-cl, ~0.6 Mnps | — |
 | `Kijin_v1-4` | 2026-11-30 | mate1ply chính xác trong search (TT miss), lọc root bằng mate1ply; cảnh báo chiếu hết qua null-move; SEE chồng + continuation/capture history; HCE tuyến tính tune elmo loss trên gen0 — gate vs v1-2: **21–3** (24 ván, LOS 0.9999). (Các bản trung gian v1-3rc/v1-3f/v1-4rc không đạt, xem `reports/rejected.md`.) | clang-cl, ~0.45 Mnps trung cuộc | — |
+| `Kijin_v1-5` | 2026-11-30 | HCE mở rộng 101 đặc trưng (bảng hàng theo loại quân, hướng quân xoay, quân quanh Vương, số loại quân tay), tune elmo loss trên gen0+gen1 (~1 M thế) — gate vs v1-4: **18–6** (24 ván, +191, LOS 0.993). (Đã thử và bỏ: B11 pruning/LMR, B13 correction history/singular.) | clang-cl, bench 5 ≈ 0.77 Mnps | — |
 
 ## 4b. Mốc người dùng đặt (2026-11-28)
-Năm mốc phải vượt theo thứ tự: **(1) Homei_v3-2 → (2) Homei_v4-1 → (3) Homei_v4-4 → (4) Homei_v4-6_nnue → (5) Homei_v4-9** (mốc 5 = điều kiện thắng ở mục 1; thêm 2026-11-30). Mỗi mốc vượt bằng cổng ladder (`tools/ladder.py`: > 55 % và LOS ≥ 95 %, hoặc ≥ 80 % sau 60 ván), đo ở 150 ms, 1 luồng. Trạng thái (2026-11-30): **đã qua mốc 1** (`Kijin_v1-4` vs Homei v3-2: 19–6); qua thêm v3-3; đang ở trước Homei v4 (33–48). Mốc kế tiếp: v4-1.
+Năm mốc phải vượt theo thứ tự: **(1) Homei_v3-2 → (2) Homei_v4-1 → (3) Homei_v4-4 → (4) Homei_v4-6_nnue → (5) Homei_v4-9** (mốc 5 = điều kiện thắng ở mục 1; thêm 2026-11-30). Mỗi mốc vượt bằng cổng ladder (`tools/ladder.py`: > 55 % và LOS ≥ 95 %, hoặc ≥ 80 % sau 60 ván), đo ở 150 ms, 1 luồng. Trạng thái (2026-11-30): **đã qua mốc 1** (`Kijin_v1-4` vs Homei v3-2: 19–6); qua thêm v3-3 và v4 (`Kijin_v1-5`: 29–15); đang ở trước **Homei v4-1 (mốc 2)** (9–19).
 
-## 5. Bậc thang Homei (150 ms, 4 luồng, Hash 256)
+## 5. Bậc thang Homei (150 ms, 1 luồng, Hash 64)
 
 | Bậc | Kết quả tốt nhất | Phiên bản Kijin | Ngày |
 | :--- | :--- | :--- | :--- |
 | **v3-2 (mốc 1) — QUA** | 19–6 (+200, LOS 0.995; Homei hết giờ 3) | `Kijin_v1-4` | 2026-11-30 |
 | v3-3 — qua | 19–4–1 (+255, LOS 0.999; Homei hết giờ 3) | `Kijin_v1-4` | 2026-11-30 |
-| v4 — chưa qua | 33–48 (−65, LOS 0.05) | `Kijin_v1-4` | 2026-11-30 |
-| v4-1 (mốc 2) · v4-2 · v4-3 · v4-4 (mốc 3) · v4-5 · v4-6_nnue (mốc 4) · **v4-9 (mốc 5)** | *(chưa đánh)* | — | — |
+| v4 — qua | 29–15 (+115, LOS 0.98; 0 hết giờ) (v1-4: 33–48) | `Kijin_v1-5` | 2026-11-30 |
+| v4-1 (mốc 2) — chưa qua | 9–19 (−130, LOS 0.03) | `Kijin_v1-5` | 2026-11-30 |
+| v4-2 · v4-3 · v4-4 (mốc 3) · v4-5 · v4-6_nnue (mốc 4) · **v4-9 (mốc 5)** | *(chưa đánh)* | — | — |
 
-Elo ước tính `Kijin_v1-4` ≈ **2300** (mốc v3-2 = 2000, trung bình theo số ván 3 trận; 1 luồng, mẫu nhỏ) — đã ghi vào `CLP_engine_manager/Engineimproving.md`.
+Elo ước tính `Kijin_v1-4` ≈ **2300** (mốc v3-2 = 2000, trung bình theo số ván 3 trận; 1 luồng, mẫu nhỏ) — đã ghi vào `CLP_engine_manager/Engineimproving.md`. Elo ước tính `Kijin_v1-5` ≈ **2450** (v4 ≈ 2407 +115, v4-1 ≈ 2477 −130, trung bình theo số ván; thô) — chưa ghi `Engineimproving.md` vì chưa qua mốc 2.
 
 ## 6. Trạng thái hiện tại
 - `2026-11-28`: P0 xong — cấu trúc thư mục, git, 6 agent, 6 skill, trọng tài tham chiếu (`ref/gui`, `ref/cpp-CLP`), 20 exe Homei trong `opponents/`, repo tham khảo `external/Stockfish`, `external/nnue-pytorch`, công cụ `tools/window.py`, `tools/probe_engine.py`. Tác vụ định kỳ `kijin-daily-run` (thứ 2–6, ~00:05–00:17).
