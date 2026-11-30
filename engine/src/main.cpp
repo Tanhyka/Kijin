@@ -47,6 +47,7 @@ struct MateStats {
     uint64_t nodes = 0, check_children = 0, mated_children = 0, mate_nodes = 0;
 };
 MateStats mstats;
+uint64_t keys_checked = 0;  // positions whose incremental key was compared with compute_key()
 
 // has_evasion vs gen_legal on this node (if in check) and on every checking child; mate1ply vs
 // brute force (some legal move leaves the opponent in check with no legal move).
@@ -133,6 +134,7 @@ bool verify_node(Position& pos, std::string& why) {
     }
     for (int i = 0; i < ml.n; ++i) {
         pos.make(ml.m[i], u);
+        ++keys_checked;
         if (pos.compute_key() != pos.key) { why = "key after make: " + move_tuple(ml.m[i]); return false; }
         pos.unmake(u);
         if (pos.key != k || pos.lppn() != before) { why = "unmake mismatch: " + move_tuple(ml.m[i]); return false; }
@@ -143,6 +145,7 @@ bool verify_node(Position& pos, std::string& why) {
 void random_walk(int n, uint64_t seed, int maxply, bool emit, bool check, bool mate_only = false) {
     rng_state = seed * 0x9E3779B97F4A7C15ULL + 1;
     mstats = MateStats();
+    keys_checked = 0;
     int produced = 0, games = 0;
     Position pos;
     while (produced < n) {
@@ -177,7 +180,7 @@ void random_walk(int n, uint64_t seed, int maxply, bool emit, bool check, bool m
     if (check)
         std::cout << "OK nodes=" << produced << " games=" << games << " mate1: checked=" << mstats.nodes
                   << " check_children=" << mstats.check_children << " mated_children=" << mstats.mated_children
-                  << " mate_nodes=" << mstats.mate_nodes << " mismatches=0" << std::endl;
+                  << " mate_nodes=" << mstats.mate_nodes << " mismatches=0 keys_checked=" << keys_checked << std::endl;
 }
 
 }  // namespace
@@ -203,6 +206,9 @@ int main() {
             if (!pos.set_lppn(rest, &err)) std::cout << "error " << err << std::endl;
         } else if (cmd == "print") {
             std::cout << pos.lppn() << std::endl;
+        } else if (cmd == "key") {
+            // key: incremental Zobrist key and the key recomputed from scratch (test hook)
+            std::cout << "key " << pos.key << " compute " << pos.compute_key() << std::endl;
         } else if (cmd == "moves") {
             MoveList ml;
             pos.gen_legal(ml);
