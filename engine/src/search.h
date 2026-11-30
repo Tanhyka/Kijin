@@ -89,6 +89,12 @@ private:
     std::unique_ptr<int16_t[]> cont_;
     int16_t caphist_[PIDX][NPT];  // [mover piece index][captured top type]
     int cidx_[MAX_PLY + 8];
+    Move excluded_[MAX_PLY + 8];  // singular-extension search: move excluded at this ply
+    // correction history (static eval vs search result), by hand configuration and previous move
+    static constexpr int CORR_N = 16384;
+    int16_t corr_hand_[2][CORR_N];
+    int16_t corr_prev_[2][PIDX];
+    int hand_index() const;
     friend class Engine;
 };
 
