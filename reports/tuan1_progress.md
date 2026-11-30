@@ -2,6 +2,10 @@
 Kijin_v1-5 vs Homei v4-1, 4 luồng, Hash 256: 150 ms 33–19 (52 ván, +96, LOS 0,97); 1 s 15–5 (+191, LOS 0,99); 6 s+0,4 s 20–0 (Homei hết giờ 2 ván). Ở 1 luồng/150 ms trước đó 9–19. Chưa build/commit `main.cpp` (gensfen `ply|move`, features 3/5 trường).
 
 # Lô 2 (theo plan đích v4-9) — checkpoint
+**2026-11-30 13:50 — DỪNG THEO YÊU CẦU người dùng để điều chỉnh plan.** Bậc thang 4 luồng: v4-2 qua **57–38**; trận v4-3 dở đã dừng và xóa. Báo cáo `reports/2026-11-30_lo2_G0.md`. Chưa có tiến trình nặng nào đang chạy. Việc kế (chờ plan mới): đo v4-3/v4-4/v4-6/v4-9 ở 4 luồng, profile NPS + PGO, gen2/HCE, hạ tầng NNUE.
+
+**2026-11-30 13:15:** G0 xong. `Kijin_v1-5` vs Homei v4-1 ở **4 luồng, Hash 256**: 150 ms **33–19** (52 ván, +96, LOS 0,974 → đạt luật bậc thang), 1000 ms **15–5** (LOS 0,987), 6000+400b **20–0** (Homei hết giờ 2 ván); Kijin 0 hết giờ/0 nước sai. Khác hẳn 9–19 ở 1 luồng → 1 luồng đánh giá thấp Kijin hoặc Homei v4-1 kém đa luồng; cần dùng 4 luồng cho mọi đo đếm bậc thang từ nay. Đã commit gensfen mới (ply + nước tốt nhất). **Đang chạy** bậc thang 4 luồng từ v4-2 (`reports/ladder_v15_4t_20261130.log`, `--minutes 270`). Việc kế: ghi mốc 2 vào Engineimproving/Kijin.md (đã làm hay chưa: xem dưới), profile NPS.
+
 **2026-11-30 12:05:** G0 đang chạy: Kijin_v1-5 vs Homei v4-1, 4 luồng, Hash 256, concurrency 1, lần lượt 150 ms (60 ván), 1000 ms (40 ván), 6000+400b (24 ván); log `reports/g0_v41_*_4t.log`, kết quả `games/g0_v41_*/summary.json`. Nếu bị ngắt: chạy lại mức chưa có summary. Đã sửa (CHƯA build, CHƯA commit) `engine/src/main.cpp`: gensfen ghi `lppn|score|result|ply|move`; `features` đọc được cả 3 và 5 trường. Việc kế: sau khi G0 xong thì build (tránh làm lệch thời gian trận), kiểm perft/bench/features trên gen1, commit; rồi profile NPS. Plan: `C:\Users\Turtleplayshogi\.claude\plans\crystalline-forging-unicorn-of-302af779-2239-46ad-8cd4-1de8cfe524be.md`.
 
 # Tiến độ lô tuần 1 (theo `reports/plan_tuan1_buoc.md`)

@@ -67,7 +67,7 @@ Khi qua mỗi mốc: cập nhật Elo của Kijin vào `CLP_engine_manager/Engin
 | `Kijin_v1-5` | 2026-11-30 | HCE mở rộng 101 đặc trưng (bảng hàng theo loại quân, hướng quân xoay, quân quanh Vương, số loại quân tay), tune elmo loss trên gen0+gen1 (~1 M thế) — gate vs v1-4: **18–6** (24 ván, +191, LOS 0.993). (Đã thử và bỏ: B11 pruning/LMR, B13 correction history/singular.) | clang-cl, bench 5 ≈ 0.77 Mnps | — |
 
 ## 4b. Mốc người dùng đặt (2026-11-28)
-Năm mốc phải vượt theo thứ tự: **(1) Homei_v3-2 → (2) Homei_v4-1 → (3) Homei_v4-4 → (4) Homei_v4-6_nnue → (5) Homei_v4-9** (mốc 5 = điều kiện thắng ở mục 1; thêm 2026-11-30). Mỗi mốc vượt bằng cổng ladder (`tools/ladder.py`: > 55 % và LOS ≥ 95 %, hoặc ≥ 80 % sau 60 ván), đo ở 150 ms, 1 luồng. Trạng thái (2026-11-30): **đã qua mốc 1** (`Kijin_v1-4` vs Homei v3-2: 19–6); qua thêm v3-3 và v4 (`Kijin_v1-5`: 29–15); **qua mốc 2 (Homei v4-1) ở 4 luồng** (33–19 ở 150 ms, 15–5 ở 1 s, 20–0 ở byoyomi; ở 1 luồng vẫn thua 9–19, nên từ nay mọi bậc thang đo ở 4 luồng, Hash 256 như điều kiện đích). Đang đo từ v4-2.
+Năm mốc phải vượt theo thứ tự: **(1) Homei_v3-2 → (2) Homei_v4-1 → (3) Homei_v4-4 → (4) Homei_v4-6_nnue → (5) Homei_v4-9** (mốc 5 = điều kiện thắng ở mục 1; thêm 2026-11-30). Mỗi mốc vượt bằng cổng ladder (`tools/ladder.py`: > 55 % và LOS ≥ 95 %, hoặc ≥ 80 % sau 60 ván), đo ở 150 ms, 1 luồng. Trạng thái (2026-11-30): **đã qua mốc 1** (`Kijin_v1-4` vs Homei v3-2: 19–6); qua thêm v3-3 và v4 (`Kijin_v1-5`: 29–15); **qua mốc 2 (Homei v4-1) ở 4 luồng** (33–19 ở 150 ms, 15–5 ở 1 s, 20–0 ở byoyomi; ở 1 luồng vẫn thua 9–19, nên từ nay mọi bậc thang đo ở 4 luồng, Hash 256 như điều kiện đích). Qua thêm v4-2 (57–38). Dừng ở v4-3 để điều chỉnh plan; báo cáo `reports/2026-11-30_lo2_G0.md`.
 
 ## 5. Bậc thang Homei (150 ms, 1 luồng, Hash 64)
 
@@ -77,7 +77,8 @@ Năm mốc phải vượt theo thứ tự: **(1) Homei_v3-2 → (2) Homei_v4-1 �
 | v3-3 — qua | 19–4–1 (+255, LOS 0.999; Homei hết giờ 3) | `Kijin_v1-4` | 2026-11-30 |
 | v4 — qua | 29–15 (+115, LOS 0.98; 0 hết giờ) (v1-4: 33–48) | `Kijin_v1-5` | 2026-11-30 |
 | v4-1 (mốc 2) — **qua ở 4 luồng** | 4 luồng, Hash 256: 150 ms 33–19 (+96, LOS 0.974), 1 s 15–5 (LOS 0.987), 6 s+0.4 s 20–0 (Homei hết giờ 2). 1 luồng: 9–19 (−130) | `Kijin_v1-5` | 2026-11-30 |
-| v4-2 · v4-3 · v4-4 (mốc 3) · v4-5 · v4-6_nnue (mốc 4) · **v4-9 (mốc 5)** | *(chưa đánh)* | — | — |
+| v4-2 — **qua (4 luồng)** | 57–38 (95 ván, +70, LOS 0.974; 0 hết giờ) | `Kijin_v1-5` | 2026-11-30 |
+| v4-3 · v4-4 (mốc 3) · v4-5 · v4-6_nnue (mốc 4) · **v4-9 (mốc 5)** | *(chưa đánh)* | — | — |
 
 Elo ước tính `Kijin_v1-4` ≈ **2300** (mốc v3-2 = 2000, trung bình theo số ván 3 trận; 1 luồng, mẫu nhỏ) — đã ghi vào `CLP_engine_manager/Engineimproving.md`. Elo ước tính `Kijin_v1-5` ≈ **2550** (v4 ≈ 2407 +115 ở 1 luồng, v4-1 ≈ 2477 +96 ở 4 luồng; thô) — đã ghi `Engineimproving.md` (mốc 2).
 
