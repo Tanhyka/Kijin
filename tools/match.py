@@ -96,7 +96,9 @@ class EngineProc:
 
     def go(self, state, go_args, timeout_s):
         self.send("position state64 " + enc(state))
-        self.until(lambda l: l.startswith("positionok") or l.startswith("error"), 10)
+        reply = self.until(lambda l: l.startswith("positionok") or l.startswith("error"), 10)[-1]
+        if reply.startswith("error"):  # do not let the engine search its previous position (F-12)
+            raise RuntimeError("position rejected: " + reply[:80])
         self.rid += 1
         t0 = time.perf_counter()
         self.send(f"go id {self.rid} {go_args}")
