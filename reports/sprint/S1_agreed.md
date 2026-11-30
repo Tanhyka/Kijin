@@ -123,4 +123,5 @@
 
 ## 12. Ghi chú cho người dùng và lịch sử thay đổi
 - **Lưu ý B6 (byoyomi 6 s + 0,4 s ≤ 500 ms ở thế đầu):** theo Evaluator, giới hạn cứng của bộ quản lý thời gian ở điều kiện này ≈ 1,9 s (soft ≈ 585 ms); hiện đo được 360 ms. Nếu bản baseline trượt ngưỡng này thì đó là hành vi thiết kế quản lý thời gian; sửa nó là đổi tham số search (ngoài phạm vi §1) ⇒ **dừng và đưa người dùng quyết**, không tự đổi ngưỡng.
+- **2026-11-30, quyết định người dùng về B6:** "Giữ 500, sửa sau". Ngưỡng B6 **không đổi** (≤ 500 ms ở thế đầu, 6 s + 0,4 s). Đo được 979 ms (HEAD) / 710 ms (build `cf68e29`) / 638 ms (`release/Kijin_v1-5.exe`) ở 1 luồng ⇒ B6 sẽ **TRƯỢT** trong S1; việc chỉnh quản lý thời gian chuyển sang sprint sau (ngoài phạm vi §1 của S1).
 - 2026-11-30: `S1_contract.md` bản 1 (Generator) → bản 2 (gộp 5 quyết định người dùng) → `S1_evaluator_review.md` (32 đề xuất) → bản chốt này (Generator chấp nhận cả 32).
