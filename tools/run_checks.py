@@ -290,7 +290,8 @@ def t_b3(a):
         for cmd in ("selfcheck", "mate1check"):
             rc, out = dev(a.exe, [f"{cmd} 2000 {s} 200"], 900)
             check(rc == 0, f"{cmd} seed {s}: exit {rc}")
-            check(not any(l.startswith("FAIL") for l in out), f"{cmd} seed {s}: " + next(l for l in out if l.startswith("FAIL"))[:120])
+            fails = [l for l in out if l.startswith("FAIL")]
+            check(not fails, f"{cmd} seed {s}: {fails[0][:120] if fails else ''}")
             ok = [l for l in out if l.startswith("OK nodes=2000 ")]
             check(ok, f"{cmd} seed {s}: no 'OK nodes=2000' line")
             kv = dict(x.split("=") for x in ok[0].split() if "=" in x and x.count("=") == 1)
@@ -360,7 +361,7 @@ def t_b4(a):
             plan.append((name, v))
     _, out = dev(a.exe, cmds, 600)
     keys = [l for l in out if l.startswith("key ")]
-    errs = [l for l in out if l.startswith("error ")]
+    errs = [l for l in out if l.startswith("error ") and l != "error unknown command"]  # the dummy "x" line
     check(not errs, f"variant rejected: {errs[:2]}")
     check(len(keys) == 2 * len(plan), f"{len(keys)} key lines for {len(plan)} pairs")
     bad = 0
@@ -423,17 +424,22 @@ def t_b5(a):
         # random protocol lines from a small grammar
         words = ["isready", "newgame", "stop", "position state64 " + good, "position", "go", "foo bar", "",
                  "setoption name Threads value 2", "setoption name Hash value 16", "setoption name Nope value 1",
-                 "setoption name Threads", "go depth 2", "go nodes 2000", "go movetime 30", "go id 7 movetime 20 depth 3"]
+                 "setoption name Threads", "go depth 2", "go nodes 2000", "go movetime 30", "go movetime 20 depth 3"]
         for i in range(2000):
             w = rng.choice(words)
-            e.send(w)
-            if w.startswith("go"):
+            if w.startswith("go"):  # unique id, so stale replies never match
+                gid = 1000 + i
+                w = f"go id {gid}" + w[2:]
+                mine = lambda l, gid=gid: l.startswith(f"bestmove id {gid} ") or l.startswith(f"error id {gid} ")
+                e.send(w)
                 try:
-                    e.wait(lambda l: l.startswith("bestmove") or l.startswith("error"), 1)
-                except Fail:
+                    e.wait(mine, 1)
+                except Fail:  # "go" without limits searches until stopped
                     e.send("stop")
-                    e.wait(lambda l: l.startswith("bestmove") or l.startswith("error"), 5)
-            elif w in ("isready", "newgame"):
+                    e.wait(mine, 5)
+                continue
+            e.send(w)
+            if w in ("isready", "newgame"):
                 e.wait(lambda l: l in ("readyok", "newgameok"), 5)
         e.send("isready")
         e.wait(lambda l: l == "readyok", 5)
@@ -493,12 +499,12 @@ def t_b6(a):
                 rid += 1
                 e.position(st)
                 lines, _ = timed_go(e, rid, "depth 6")
-                depths = [dec(l.split()[3])["depth"] for l in lines if l.startswith(f"info id {rid} info64 ")]
+                depths = [dec(l.split()[4])["depth"] for l in lines if l.startswith(f"info id {rid} info64 ")]
                 check(6 in depths, f"depth 6 T{threads} pos{pi}: depths {depths[-3:]}")
                 rid += 1
                 e.position(st)
                 lines, _ = timed_go(e, rid, "nodes 100000")
-                nodes = [dec(l.split()[3])["nodes"] for l in lines if l.startswith(f"info id {rid} info64 ")]
+                nodes = [dec(l.split()[4])["nodes"] for l in lines if l.startswith(f"info id {rid} info64 ")]
                 cap = 110000 if threads == 1 else 120000
                 check(nodes and nodes[-1] <= cap, f"nodes T{threads} pos{pi}: {nodes[-1:]} > {cap}")
         finally:

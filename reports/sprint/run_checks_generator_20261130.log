@@ -1,0 +1,16 @@
+﻿f01  PASS     0.1s  50/50 stops honoured
+f02  PASS     0.2s  readyok after 0 ms
+f03  PASS     0.0s  ok
+f04  PASS     0.0s  ok
+f06  PASS     0.0s  ok
+f07  PASS     0.0s  3/3 rejected
+f08  PASS     0.5s  startup failures counted
+f09  PASS     1.0s  TimeoutError after 1 s
+f10  PASS     0.0s  per-side faults ok
+b3   FAIL     0.4s  StopIteration: 
+b4   FAIL     0.6s  variant rejected: ['error unknown command']
+b5   FAIL    10.6s  no matching reply within 5s (last: ['info id 0 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjAsImR', 'info id 0 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjAsImR'])
+b6   FAIL     7.9s  UnicodeDecodeError: 'utf-8' codec can't decode byte 0x8a in position 0: invalid start byte
+b8   PASS    16.2s  bench 1373505, 95 searches
+
+10/14 PASS, 38s total, exe E:\all-code\Code1\CLP_engine\Kijin\build-clang\kijin.exe
