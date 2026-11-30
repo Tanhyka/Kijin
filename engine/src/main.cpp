@@ -142,7 +142,8 @@ bool verify_node(Position& pos, std::string& why) {
     return true;
 }
 
-void random_walk(int n, uint64_t seed, int maxply, bool emit, bool check, bool mate_only = false) {
+// Returns false after printing a FAIL line (the process then exits with code 1, F-05).
+bool random_walk(int n, uint64_t seed, int maxply, bool emit, bool check, bool mate_only = false) {
     rng_state = seed * 0x9E3779B97F4A7C15ULL + 1;
     mstats = MateStats();
     keys_checked = 0;
@@ -159,7 +160,7 @@ void random_walk(int n, uint64_t seed, int maxply, bool emit, bool check, bool m
                 std::string why;
                 if (!(mate_only ? verify_mate1(pos, why) : verify_node(pos, why))) {
                     std::cout << "FAIL " << why << " at " << pos.lppn() << std::endl;
-                    return;
+                    return false;
                 }
             }
             if (emit && (rnd() % 4 == 0 || p == len - 1 || ml.n == 0)) {
@@ -181,6 +182,7 @@ void random_walk(int n, uint64_t seed, int maxply, bool emit, bool check, bool m
         std::cout << "OK nodes=" << produced << " games=" << games << " mate1: checked=" << mstats.nodes
                   << " check_children=" << mstats.check_children << " mated_children=" << mstats.mated_children
                   << " mate_nodes=" << mstats.mate_nodes << " mismatches=0 keys_checked=" << keys_checked << std::endl;
+    return true;
 }
 
 }  // namespace
@@ -190,6 +192,7 @@ int main() {
     init_tables();
     Position pos;
     pos.set_startpos();
+    int exit_code = 0;  // 1 once any self-check printed FAIL
     std::string line;
     while (std::getline(std::cin, line)) {
         if (!line.empty() && line.back() == '\r') line.pop_back();
@@ -384,7 +387,7 @@ int main() {
             uint64_t seed = 1;
             is >> n >> seed >> maxply;
             maxply = std::max(1, maxply);  // rnd() % maxply below (F-04)
-            random_walk(n, seed, maxply, cmd == "randpos", cmd != "randpos", cmd == "mate1check");
+            if (!random_walk(n, seed, maxply, cmd == "randpos", cmd != "randpos", cmd == "mate1check")) exit_code = 1;
             if (cmd == "randpos") std::cout << "end" << std::endl;
         } else if (cmd == "mate1") {
             // mate1 [iterations]: mate-in-one on the current position, with time per call
@@ -402,5 +405,5 @@ int main() {
             std::cout << "error unknown command" << std::endl;
         }
     }
-    return 0;
+    return exit_code;
 }
