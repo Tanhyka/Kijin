@@ -726,7 +726,16 @@ bool Position::set_json(const Json& v, std::string* err) {
             int t = type_of_name(ty->s), c = color_of_name(ow->s);
             if (t < 0 || c < 0 || fa->i < 0 || fa->i > 3) return fail("piece value");
             push(s, mkpiece(t, c, int(fa->i)));
-            if (t == VUONG) ksq[c] = s;
+        }
+        // same checks as set_lppn (F-07): one colour per stack, a king stands alone, one king per side
+        for (int l = 0; l < h[s]; ++l) {
+            if (pc(stk[s][l]) != pc(stk[s][0])) return fail("mixed stack");
+            if (pt(stk[s][l]) == VUONG) {
+                const int c = pc(stk[s][l]);
+                if (h[s] != 1) return fail("king in stack");
+                if (ksq[c] >= 0) return fail("two kings");
+                ksq[c] = s;
+            }
         }
         attach(s);
     }
