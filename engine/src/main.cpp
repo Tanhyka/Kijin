@@ -276,6 +276,33 @@ int main() {
             }
             double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
             std::cout << "bench nodes " << total << " ms " << uint64_t(ms) << " nps " << uint64_t(total / (ms / 1000.0 + 1e-9)) << std::endl;
+        } else if (cmd == "features") {
+            // features <in> <out>: "lppn|score|result" lines -> "score result f0 .. f{EVAL_NW-1}"
+            // (positions in check are skipped). Used by tools/tune_hce.py.
+            std::string in, out;
+            is >> in >> out;
+            FILE* fi = std::fopen(in.c_str(), "rb");
+            FILE* fo = std::fopen(out.c_str(), "ab");
+            if (!fi || !fo) { std::cout << "error cannot open" << std::endl; if (fi) std::fclose(fi); if (fo) std::fclose(fo); continue; }
+            char buf[4096];
+            uint64_t n = 0, skipped = 0;
+            while (std::fgets(buf, sizeof buf, fi)) {
+                std::string l(buf);
+                while (!l.empty() && (l.back() == '\n' || l.back() == '\r')) l.pop_back();
+                const size_t a = l.find('|'), b = l.rfind('|');
+                if (a == std::string::npos || a == b) { ++skipped; continue; }
+                Position p;
+                if (!p.set_lppn(l.substr(0, a)) || p.in_check(p.stm)) { ++skipped; continue; }
+                int f[EVAL_NW];
+                eval_features(p, f);
+                std::fprintf(fo, "%s %s", l.substr(a + 1, b - a - 1).c_str(), l.substr(b + 1).c_str());
+                for (int i = 0; i < EVAL_NW; ++i) std::fprintf(fo, " %d", f[i]);
+                std::fputc('\n', fo);
+                ++n;
+            }
+            std::fclose(fi);
+            std::fclose(fo);
+            std::cout << "features " << n << " skipped " << skipped << std::endl;
         } else if (cmd == "gensfen") {
             // gensfen <games> <nodes> <seed> <outfile> [random_plies]
             // Self-play data: one line per position "lppn|score|result", score from the side to

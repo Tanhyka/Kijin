@@ -54,11 +54,7 @@ Engine::~Engine() = default;
 void Engine::set_threads(int n) {
     n = std::clamp(n, 1, 64);
     workers_.clear();
-    for (int i = 0; i < n; ++i) {
-        workers_.push_back(std::make_unique<Worker>(this, i));
-        std::memset(workers_.back()->history_, 0, sizeof workers_.back()->history_);
-        std::memset(workers_.back()->killers_, 0, sizeof workers_.back()->killers_);
-    }
+    for (int i = 0; i < n; ++i) workers_.push_back(std::make_unique<Worker>(this, i));
 }
 
 void Engine::set_hash_mb(int mb) {
@@ -74,7 +70,7 @@ void Engine::clear_hash() {
         tt_[i].keyx.store(0, std::memory_order_relaxed);
         tt_[i].data.store(0, std::memory_order_relaxed);
     }
-    for (auto& w : workers_) std::memset(w->history_, 0, sizeof w->history_);
+    for (auto& w : workers_) w->clear_tables();
 }
 
 bool Engine::tt_probe(uint64_t key, TTData& out) const {
@@ -117,6 +113,66 @@ void Engine::check_time() {
 }
 
 // ---------------------------------------------------------------- worker
+
+namespace {
+constexpr int HIST_MAX = 16384;
+// gravity update: v moves toward +-HIST_MAX, stays bounded
+template <class T>
+inline void hist_update(T& v, int bonus) {
+    bonus = std::clamp(bonus, -HIST_MAX, HIST_MAX);
+    v = T(int(v) + bonus - int(v) * std::abs(bonus) / HIST_MAX);
+}
+inline int stat_bonus(int depth) { return std::min(32 * depth * depth + 64 * depth, 2400); }
+constexpr int KING_SEE = 100000;  // the king captures last (a recapture of it is illegal anyway)
+}  // namespace
+
+Worker::Worker(Engine* e, int id) : eng_(e), id_(id), cont_(new int16_t[size_t(PIDX) * PIDX]) { clear_tables(); }
+
+void Worker::clear_tables() {
+    std::memset(history_, 0, sizeof history_);
+    std::memset(killers_, 0, sizeof killers_);
+    std::memset(caphist_, 0, sizeof caphist_);
+    std::memset(cont_.get(), 0, sizeof(int16_t) * size_t(PIDX) * PIDX);
+}
+
+int Worker::see_rec(int d, int n) {
+    // gain for the side to move from continuing the exchange on d (0 = stop capturing)
+    if (n >= 12) return 0;
+    const int us = pos_.stm;
+    BB att = pos_.attackers_to(d, us);
+    while (att) {
+        int bs = -1, bv = 0;
+        for (BB a = att; a;) {
+            const int s = a.pop_lsb();
+            const int t = pt(pos_.top(s));
+            const int v = t == VUONG ? KING_SEE : piece_value(t);
+            if (bs < 0 || v < bv) { bs = s; bv = v; }
+        }
+        att.reset(bs);
+        const int captured = stack_value(pos_, d);
+        Undo u;
+        pos_.make(mk_move(MK_SINGLE, bs, d, pt(pos_.top(bs)), 0, 0), u);
+        if (pos_.in_check(us)) {  // illegal recapture: try the next attacker
+            pos_.unmake(u);
+            continue;
+        }
+        const int v = captured - see_rec(d, n + 1);
+        pos_.unmake(u);
+        return std::max(0, v);
+    }
+    return 0;
+}
+
+int Worker::see(Move m) {
+    const int d = mv_dst(m), k = mv_kind(m);
+    if ((k != MK_SINGLE && k != MK_TEAM) || !pos_.h[d] || pc(pos_.top(d)) == pos_.stm) return 0;
+    const int captured = stack_value(pos_, d);
+    Undo u;
+    pos_.make(m, u);
+    const int v = captured - see_rec(d, 1);
+    pos_.unmake(u);
+    return v;
+}
 
 void Worker::prepare(const Position& root) {
     pos_ = root;
@@ -233,6 +289,7 @@ int Worker::qsearch(int alpha, int beta, int ply, int qd) {
             if (val[j] > val[bi]) bi = j;
         std::swap(caps[i], caps[bi]);
         std::swap(val[i], val[bi]);
+        if (see(caps[i]) < 0) continue;  // losing exchange
         pos_.make(caps[i], u);
         if (pos_.in_check(us) || occurrences(pos_.key, ply) >= 3) {
             pos_.unmake(u);
@@ -299,6 +356,7 @@ int Worker::search(int alpha, int beta, int depth, int ply, bool pv_node) {
         const int R = 2 + depth / 4;
         pos_.do_null();
         keys_[ply + 1] = pos_.key;
+        cidx_[ply] = -1;
         const int s = -search(-beta, -beta + 1, depth - 1 - R, ply + 1, false);
         pos_.undo_null();
         if (KIJIN_STOPPED()) return 0;
@@ -311,6 +369,20 @@ int Worker::search(int alpha, int beta, int depth, int ply, bool pv_node) {
     Move best_move = MOVE_NONE;
     Undo u;
     bool cut = false;
+    // continuation history rows of the moves at ply-1 and ply-2
+    int16_t* c1 = ply >= 1 && cidx_[ply - 1] >= 0 ? &cont_[size_t(cidx_[ply - 1]) * PIDX] : nullptr;
+    int16_t* c2 = ply >= 2 && cidx_[ply - 2] >= 0 ? &cont_[size_t(cidx_[ply - 2]) * PIDX] : nullptr;
+    auto pidx = [us](Move m) { return (us * NPT + mv_ptype(m)) * NSQ + mv_dst(m); };
+    auto hist_from = [](Move m) { return mv_kind(m) == MK_DROP ? NSQ + mv_ptype(m) : mv_src(m); };
+    auto quiet_stat = [&](Move m) {
+        const int pi = pidx(m);
+        return history_[us][hist_from(m)][mv_dst(m)] + (c1 ? c1[pi] : 0) + (c2 ? c2[pi] : 0);
+    };
+    Move quiets_tried[64], caps_tried[32];
+    int8_t caps_type[32];
+    int n_quiets = 0, n_caps = 0;
+    Move see_m[256];
+    int see_v[256], n_see = 0;  // SEE of this phase's captures (looked up for pruning)
     // Staged generation: board moves, then drops (drops first if the TT move is a drop). When every
     // quiet non-checking drop would be pruned anyway, only drops that may give check are generated.
     // phase A = board moves + drops that may check; phase B = quiet drops (A first unless the TT move is a quiet drop)
@@ -344,19 +416,25 @@ int Worker::search(int alpha, int beta, int depth, int ply, bool pv_node) {
             }
             ml.n = n;
         }
+        n_see = 0;
         for (int i = 0; i < ml.n; ++i) {
             const Move m = ml.m[i];
+            const int k = mv_kind(m), d = mv_dst(m);
+            const bool is_cap = (k == MK_SINGLE || k == MK_TEAM) && pos_.h[d] && pc(pos_.top(d)) != us;
             int s;
-            if (m == tt_move) s = 1 << 30;
-            else {
-                const int k = mv_kind(m), d = mv_dst(m);
-                if ((k == MK_SINGLE || k == MK_TEAM) && pos_.h[d] && pc(pos_.top(d)) != us)
-                    s = (1 << 28) + stack_value(pos_, d) * 16 - piece_value(mv_ptype(m));
-                else if (m == killers_[ply][0]) s = (1 << 27) + 2;
-                else if (m == killers_[ply][1]) s = (1 << 27) + 1;
-                else if (k == MK_DROP) s = history_[us][NSQ + mv_ptype(m)][d] + (pos_.may_give_check(m) ? (1 << 26) : 0);
-                else s = history_[us][mv_src(m)][d] - (mv_rot(m) ? 8 : 0);
+            if (is_cap) {
+                // good captures (SEE >= 0) first, losing captures after every quiet move
+                const int sv = n_see < 256 ? see(m) : 0;
+                if (n_see < 256) { see_m[n_see] = m; see_v[n_see++] = sv; }
+                const int mvv = stack_value(pos_, d) * 16 - piece_value(mv_ptype(m)) + caphist_[pidx(m)][pt(pos_.top(d))] / 8;
+                s = (sv >= 0 ? (1 << 28) : -(1 << 27)) + mvv;
             }
+            if (m == tt_move) s = 1 << 30;
+            else if (is_cap) {}
+            else if (m == killers_[ply][0]) s = (1 << 27) + 2;
+            else if (m == killers_[ply][1]) s = (1 << 27) + 1;
+            else if (k == MK_DROP) s = quiet_stat(m) + (pos_.may_give_check(m) ? (1 << 26) : 0);
+            else s = quiet_stat(m) - (mv_rot(m) ? 8 : 0);
             sc[i] = s;
         }
 
@@ -386,6 +464,18 @@ int Worker::search(int alpha, int beta, int depth, int ply, bool pv_node) {
                     continue;
                 }
             }
+            // SEE pruning of losing captures near the leaves
+            if (!pv_node && !in_check && !threat && capture && m != tt_move && move_count > 0 && depth <= 4 && !maybe_check &&
+                best > -VALUE_MATE_BOUND && std::abs(alpha) < VALUE_MATE_BOUND) {
+                int sv = 0;
+                for (int j = 0; j < n_see; ++j)
+                    if (see_m[j] == m) { sv = see_v[j]; break; }
+                if (sv < -150 * depth) {
+                    ++non_rep;
+                    continue;
+                }
+            }
+            const int captured_type = capture ? pt(pos_.top(d)) : 0;
 
             pos_.make(m, u);
             if (occurrences(pos_.key, ply) >= 3) {
@@ -401,6 +491,7 @@ int Worker::search(int alpha, int beta, int depth, int ply, bool pv_node) {
             ++non_rep;
             ++move_count;
             keys_[ply + 1] = pos_.key;
+            cidx_[ply] = pidx(m);
             const int new_depth = depth - 1 + (gives_check && ply < 2 * depth + 4 ? 1 : 0);
             int s;
             if (move_count == 1) {
@@ -411,6 +502,7 @@ int Worker::search(int alpha, int beta, int depth, int ply, bool pv_node) {
                     r = LMR[std::min(depth, 63)][std::min(move_count, 255)];
                     if (pv_node) --r;
                     if (gives_check) --r;
+                    r -= quiet_stat(m) / 12000;  // history: well-behaved moves are reduced less
                     r = std::clamp(r, 0, new_depth - 1);
                 }
                 s = -search(-alpha - 1, -alpha, new_depth - r, ply + 1, false);
@@ -427,19 +519,34 @@ int Worker::search(int alpha, int beta, int depth, int ply, bool pv_node) {
                     alpha = s;
                     if (ply == 0) root_best = m;
                     if (s >= beta) {
+                        const int bonus = stat_bonus(depth);
                         if (!capture) {
                             if (killers_[ply][0] != m) {
                                 killers_[ply][1] = killers_[ply][0];
                                 killers_[ply][0] = m;
                             }
-                            const int from = mv_kind(m) == MK_DROP ? NSQ + mv_ptype(m) : mv_src(m);
-                            int& hv = history_[us][from][d];
-                            hv = std::min(hv + depth * depth, 1 << 20);
+                            auto upd = [&](Move q, int b) {
+                                hist_update(history_[us][hist_from(q)][mv_dst(q)], b);
+                                const int pi = pidx(q);
+                                if (c1) hist_update(c1[pi], b);
+                                if (c2) hist_update(c2[pi], b);
+                            };
+                            upd(m, bonus);
+                            for (int j = 0; j < n_quiets; ++j) upd(quiets_tried[j], -bonus);
+                        } else {
+                            hist_update(caphist_[pidx(m)][captured_type], bonus);
                         }
+                        // captures tried before the cutoff move failed to refute
+                        for (int j = 0; j < n_caps; ++j) hist_update(caphist_[pidx(caps_tried[j])][caps_type[j]], -bonus);
                         cut = true;
                         break;
                     }
                 }
+            }
+            if (capture) {
+                if (n_caps < 32) { caps_tried[n_caps] = m; caps_type[n_caps++] = int8_t(captured_type); }
+            } else if (n_quiets < 64) {
+                quiets_tried[n_quiets++] = m;
             }
         }
     }

@@ -19,6 +19,9 @@ constexpr int MAX_PLY = 128;
 
 int evaluate(const Position& pos);  // side-to-move relative
 int piece_value(int t);
+constexpr int EVAL_NW = 31;
+extern int EVW[EVAL_NW];                          // HCE weights (eval.cpp)
+void eval_features(const Position& pos, int* f);  // evaluate(pos) == sum EVW[i] * f[i]
 
 struct Limits {
     int64_t movetime = -1;
@@ -54,7 +57,7 @@ class Engine;
 
 class Worker {
 public:
-    Worker(Engine* e, int id) : eng_(e), id_(id) {}
+    Worker(Engine* e, int id);
     void prepare(const Position& root);
     int search(int alpha, int beta, int depth, int ply, bool pv_node);
     int qsearch(int alpha, int beta, int ply, int qd);
@@ -68,13 +71,24 @@ public:
 private:
     int occurrences(uint64_t key, int ply) const;
     int mate1_score(int ply);  // VALUE_MATE - (ply + 1) if a non-repeating mate in one exists, else 0
+    // Static exchange evaluation of a capture (stack values; exact make/unmake, least valuable
+    // attacker first, revealed stack pieces and legality handled by the real board).
+    int see(Move m);
+    int see_rec(int d, int n);
+    void clear_tables();
     Move mate1_move_ = MOVE_NONE;
     Engine* eng_;
     int id_;
     Position pos_;
     uint64_t keys_[MAX_PLY + 8];
     Move killers_[MAX_PLY + 8][2];
-    int32_t history_[2][NSQ + NPT][NSQ];
+    int32_t history_[2][NSQ + NPT][NSQ];  // butterfly, gravity-bounded to +-HIST_MAX
+    // continuation history: [prev piece index][current piece index], piece index =
+    // (color * NPT + ptype) * NSQ + dst; prev = move at ply-1 / ply-2 (-1 after a null move)
+    static constexpr int PIDX = 2 * NPT * NSQ;
+    std::unique_ptr<int16_t[]> cont_;
+    int16_t caphist_[PIDX][NPT];  // [mover piece index][captured top type]
+    int cidx_[MAX_PLY + 8];
     friend class Engine;
 };
 

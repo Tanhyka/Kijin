@@ -1,5 +1,6 @@
 // Kijin - Co Long Phuong engine. GPL-3.0.
-// Hand-crafted evaluation v0: material (board + hands), mobility, king-zone pressure.
+// Hand-crafted evaluation, linear in its weights (tunable by Texel / elmo loss, tools/tune_hce.py):
+// material (top of stack, under the top, hand, reserve), mobility, king-zone danger.
 #include "search.h"
 
 #include <algorithm>
@@ -10,6 +11,26 @@ namespace {
 constexpr int PV_VALUE[NPT] = {0, 520, 480, 400, 380, 950, 850, 100};
 }
 
+// Weight layout (see eval_features): [0..7) top material T..B, [7..14) under-top material,
+// [14..21) hand, [21..23) reserve LONG/PHUONG, 23 mobility, 24..30 danger terms, 30 tempo.
+int EVW[EVAL_NW] = {
+    // top of stack (types TUONG..BINH)
+    520, 480, 400, 380, 950, 850, 100,
+    // under the top (92 %)
+    478, 441, 368, 349, 874, 782, 92,
+    // hand (112 %)
+    582, 537, 448, 425, 1064, 952, 112,
+    // reserve LONG, PHUONG
+    950, 850,
+    // mobility
+    3,
+    // danger: king-zone attacks, attacked zone squares, hand*drop holes, hand*attacked squares,
+    // few escapes, few escapes * hand count
+    -10, -18, -6, -8, -40, -10,
+    // tempo
+    12,
+};
+
 int piece_value(int t) { return PV_VALUE[t]; }
 
 int stack_value(const Position& p, int s) {
@@ -18,8 +39,12 @@ int stack_value(const Position& p, int s) {
     return v;
 }
 
-int evaluate(const Position& pos) {
-    int mat[2] = {0, 0}, mob[2] = {0, 0}, kattack[2] = {0, 0};
+// Feature vector, side-to-move relative (us - them): evaluate(pos) == sum EVW[i] * f[i].
+void eval_features(const Position& pos, int* f) {
+    std::fill(f, f + EVAL_NW, 0);
+    const int us = pos.stm;
+    auto sgn = [us](int c) { return c == us ? 1 : -1; };
+    int mob[2] = {0, 0}, kattack[2] = {0, 0};
     BB kzone[2], att[2];
     for (int c = 0; c < 2; ++c) {
         int k = pos.ksq[c];
@@ -35,35 +60,54 @@ int evaluate(const Position& pos) {
         if (!pos.h[s]) continue;
         const Piece tp = pos.top(s);
         const int c = pc(tp);
-        for (int l = 0; l < pos.h[s]; ++l) mat[c] += PV_VALUE[pt(pos.stk[s][l])] * (l == pos.h[s] - 1 ? 100 : 92) / 100;
+        for (int l = 0; l < pos.h[s]; ++l) {
+            const int t = pt(pos.stk[s][l]);
+            if (t == VUONG) continue;
+            f[(l == pos.h[s] - 1 ? 0 : 7) + t - 1] += sgn(c);
+        }
         BB t = pos.targets(s);
         att[c] |= t;
         mob[c] += (t & ~pos.occ[c]).popcount();
         kattack[other(c)] += (t & kzone[other(c)]).popcount();
     }
-    int hand[2] = {0, 0}, hand_n[2] = {0, 0};
+    int hand_n[2] = {0, 0};
     for (int c = 0; c < 2; ++c) {
-        for (int t = 0; t < NPT; ++t) {
-            hand[c] += pos.pris[c][t] * PV_VALUE[t] * 112 / 100;
+        for (int t = 1; t < NPT; ++t) {
+            f[14 + t - 1] += sgn(c) * pos.pris[c][t];
             hand_n[c] += pos.pris[c][t];
         }
-        hand[c] += pos.res[c][0] * PV_VALUE[LONG] + pos.res[c][1] * PV_VALUE[PHUONG];
+        f[21] += sgn(c) * pos.res[c][0];
+        f[22] += sgn(c) * pos.res[c][1];
     }
+    f[23] = mob[us] - mob[other(us)];
     const BB empty = ~(pos.occ[0] | pos.occ[1]);
-    int sc[2];
     for (int c = 0; c < 2; ++c) {
-        // King danger: attacks into the zone, attacked zone squares, empty zone squares the
+        // King danger of c: attacks into the zone, attacked zone squares, empty zone squares the
         // opponent can drop into (drops make mates frequent), weighted by the opponent's hand.
         const int e = other(c);
         const int att_sq = (att[e] & kzone[c]).popcount();
         const int drop_holes = (empty & kzone[c]).popcount();
         const int escapes = (kzone[c] & ~att[e] & ~pos.occ[c]).popcount();
-        int danger = kattack[c] * 10 + att_sq * 18 + std::min(hand_n[e], 6) * (drop_holes * 6 + att_sq * 8);
-        if (escapes <= 1) danger += 40 + hand_n[e] * 10;
-        sc[c] = mat[c] + hand[c] + 3 * mob[c] - danger;
+        const int hn = std::min(hand_n[e], 6);
+        const int sg = sgn(c);
+        f[24] += sg * kattack[c];
+        f[25] += sg * att_sq;
+        f[26] += sg * hn * drop_holes;
+        f[27] += sg * hn * att_sq;
+        if (escapes <= 1) {
+            f[28] += sg;
+            f[29] += sg * hand_n[e];
+        }
     }
-    const int us = pos.stm;
-    return sc[us] - sc[other(us)] + 12;
+    f[30] = 1;
+}
+
+int evaluate(const Position& pos) {
+    int f[EVAL_NW];
+    eval_features(pos, f);
+    int v = 0;
+    for (int i = 0; i < EVAL_NW; ++i) v += EVW[i] * f[i];
+    return v;
 }
 
 }  // namespace kijin
