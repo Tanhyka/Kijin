@@ -112,14 +112,14 @@
 ## 11. Thông số ghi trước khi sửa (Evaluator điền ở bước chuẩn bị)
 | Mục | Giá trị |
 | :--- | :--- |
-| SHA-256 `release/Kijin_v1-5.exe` | *(chưa điền)* |
-| SHA-256 build clang / MSVC `cf68e29` | *(chưa điền)* |
-| `bench 6` build clang `cf68e29` | *(chưa điền; kỳ vọng 5 850 788)* |
-| `bench 5` build MSVC `cf68e29` | *(chưa điền)* |
-| Số cảnh báo D1 `cf68e29` (clang / MSVC) | *(chưa điền)* |
-| SHA-256 `opponents/Homei_v4-7.exe`; tham số NNUE | *(chưa điền)* |
-| Hạt giống C5 | *(chưa điền)* |
-| Kết quả baseline C5 (W-L-D, score) | *(chưa điền)* |
+| SHA-256 `release/Kijin_v1-5.exe` | `A3DBED62FF9A19761B2EC7DFDD69E59C11FA44645B2C0275A6BD9F8F335025F9` |
+| SHA-256 build clang / MSVC `cf68e29` | clang `87B162B7B16828F0D6CA0CDE779DA1A968B85AD6D96307A59BA01A61E013392C` / MSVC `BDFCA568657437A3A459B1889195845A36C5F9E88066121873E1E9BEB6A43597` (build tại `S1_evidence/src_cf68e29/build-{clang,msvc}`, 2026-11-30 15:08) |
+| `bench 6` build clang `cf68e29` | **5 850 788** (khớp kỳ vọng); `bench 5` clang = 1 373 505 |
+| `bench 5` build MSVC `cf68e29` | **1 373 505** |
+| Số cảnh báo D1 `cf68e29` (clang / MSVC) | **3 / 4** (khóa duy nhất `tệp:dòng:mã`). clang: `main.cpp:284/285/318:-Wdeprecated-declarations`; MSVC: `main.cpp:284/285/318:C4996`, `search.cpp:436:C4701`. Danh sách: `S1_evidence/warnings_{clang,msvc}_cf68e29.txt` |
+| SHA-256 `opponents/Homei_v4-7.exe`; tham số NNUE | `88CB295BD748C254D94FDCA22E8199354DAF2B93DB72633B65DC271CBCC590EC` (trùng bản gốc `All engine release`). **Không truyền `--b-nnue`** (chạy được không cần mạng: probe + 2 ván `--light` bình thường; option `UseNNUE` mặc định 1, `NNUEFile` mặc định rỗng, `match.py` không gửi hai option này); `OwnBook=1` (mặc định `match.py`), Threads 4, Hash 256 |
+| Hạt giống C5 | **813014** (`secrets.randbelow(10**6)`) |
+| Kết quả baseline C5 (W-L-D, score) | **14-46-0, score 0,2333** (Elo −206,7, CI95 [−336; −115], LOS 0,0); hợp lệ G3: 0 startup failure, mọi ván plies > 0, 0 sự cố bên A và bên B; max_ms A = 143,1 ms. `S1_evidence/C5_baseline/summary.json` |
 
 ## 12. Ghi chú cho người dùng và lịch sử thay đổi
 - **Lưu ý B6 (byoyomi 6 s + 0,4 s ≤ 500 ms ở thế đầu):** theo Evaluator, giới hạn cứng của bộ quản lý thời gian ở điều kiện này ≈ 1,9 s (soft ≈ 585 ms); hiện đo được 360 ms. Nếu bản baseline trượt ngưỡng này thì đó là hành vi thiết kế quản lý thời gian; sửa nó là đổi tham số search (ngoài phạm vi §1) ⇒ **dừng và đưa người dùng quyết**, không tự đổi ngưỡng.
