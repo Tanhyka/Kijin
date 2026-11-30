@@ -14,7 +14,7 @@ Example:
       --games 20 --threads 4 --hash 256 --name ladder_v1 [--b-nnue opponents/homei_v46_gen1.nn]
 
 Heavy-work rule: unless --light is given, a new game is started only while tools/window.py says OPEN,
-and the match stops (resumable with --resume) when the window closes.
+and no new game starts once the window closes (there is no resume: rerun a cut match from the start).
 """
 import argparse, base64, json, math, pathlib, queue, random, subprocess, sys, threading, time
 
