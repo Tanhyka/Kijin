@@ -13,31 +13,36 @@ constexpr int PV_VALUE[NPT] = {0, 520, 480, 400, 380, 950, 850, 100};
 
 // Weight layout (see eval_features): [0..7) top material T..B, [7..14) under-top material,
 // [14..21) hand, [21..23) reserve LONG/PHUONG, 23 mobility, 24..30 danger terms, 30 tempo.
-// Tuned 2026-11-30 (tools/tune_hce.py on gen0, K = 1410, lambda 0.33; reports/tune_hce_20261130_0743.json).
+// Tuned 2026-11-30 (tools/tune_hce.py on gen0 + gen1, 101 features, K = 1260, lambda 0.33, l2 1e-6;
+// reports/tune_hce_20261130_1143.json).
 int EVW[EVAL_NW] = {
     // top of stack (types TUONG..BINH)
-    546, 427, 277, 230, 670, 533, 127,
+    401, 314, 230, 184, 524, 410, 111,
     // under the top
-    398, 281, 235, 195, 403, 296, 122,
+    361, 246, 160, 108, 282, 154, 93,
     // hand
-    461, 287, 435, 320, 537, 475, 128,
+    373, 234, 380, 250, 463, 385, 82,
     // reserve LONG, PHUONG
     950, 850,
     // mobility
-    6,
+    14,
     // danger: king-zone attacks, attacked zone squares, hand*drop holes, hand*attacked squares,
     // few escapes, few escapes * hand count
-    -18, -42, -13, -18, -43, -10,
+    -80, -78, -22, -6, -19, -14,
     // tempo
-    23,
+    156,
     // [31..94) top-piece relative rank tables, types TUONG..BINH x 9 ranks (0 = own back rank)
-    0, 0, 0, 0, 0, 0, 0, 0, 0,  0, 0, 0, 0, 0, 0, 0, 0, 0,  0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0,  0, 0, 0, 0, 0, 0, 0, 0, 0,  0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0,
+    37, 39, -2, -30, -35, -3, -12, -6, 13,
+    15, 18, -14, 6, -19, 8, 3, -7, -9,
+    -30, -33, -10, -11, 39, -6, 47, 2, 1,
+    -8, 21, -20, 20, -10, -28, -7, -4, 36,
+    8, -28, 12, 30, -14, -7, -8, -6, 14,
+    -23, -3, 17, 11, 3, 8, -4, -8, 0,
+    14, -17, 15, -25, -7, -18, -1, 5, 34,
     // [94..99) rotatable top piece facing the opponent (initial facing), TUONG SI KI XA BINH
-    0, 0, 0, 0, 0,
+    34, 7, -18, -18, -12,
     // 99 own pieces (tops) in own king zone, 100 distinct piece types in hand
-    0, 0,
+    51, 64,
 };
 
 int piece_value(int t) { return PV_VALUE[t]; }
