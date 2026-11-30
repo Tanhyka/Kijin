@@ -1,7 +1,7 @@
 # KIJIN — HỒ SƠ ENGINE & QUY TRÌNH CHINH PHỤC HOMEI
 
 - **Thư mục gốc:** `E:\all-code\Code1\CLP_engine\Kijin` · **GitHub:** *(chờ người dùng tạo repo công khai)* · **Giấy phép:** GPL-3.0
-- **Đối thủ:** `Homei_v4-6_nnue.exe` + `homei_v46_gen1.nn` (hộp đen, chỉ dùng exe)
+- **Đối thủ cuối (cập nhật 2026-11-30):** `Homei_v4-9.exe` (+ `homei_v46_gen1.nn`, mạng duy nhất trong thư mục phát hành của Homei — giả định) (hộp đen, chỉ dùng exe). Trước đó là `Homei_v4-6_nnue.exe`, nay là mốc 4.
 - **Khởi tạo:** `2026-11-28` · **Ngôn ngữ:** C++20 (engine) · Python 3.12 + PyTorch (công cụ, huấn luyện)
 
 ---
@@ -41,13 +41,16 @@ Kijin xây từ đầu, không dựa vào Homei hay Ryuugin. Đòn bẩy chính 
 4. `kijin-gate`: SPRT với bản trước, 150 ms, 1 luồng, khai cuộc `data/openings/ladder.txt`. Giữ nếu H1; bỏ nếu H0 và ghi vào `reports/rejected.md`.
 5. Cập nhật `Kijin.md` (bảng phiên bản, hàng đợi), commit cục bộ.
 
-**Lộ trình 4 mốc của người dùng** (chi tiết kỹ thuật trong `reports/2026-11-28_research_summary.md`, mục 2):
+**Lộ trình 5 mốc của người dùng** (mốc 5 thêm 2026-11-30) (chi tiết kỹ thuật trong `reports/2026-11-28_research_summary.md`, mục 2):
 - **Mốc 1 — vượt Homei v3-2** (hiện: 99–101, chưa qua). Ưu tiên: mate1ply rẻ (Bonanza trước, rồi bảng cover của Gikou); lọc root bằng qsearch; mối đe dọa chiếu hết qua null-move; không prune khi best là bị mate; SEE đúng cho chồng quân; continuation history; thưởng quân trong tay theo loại; an toàn Vương 8 ô; fit sigmoid K và tune HCE bằng elmo loss trên `data/selfplay/gen0`.
 - **Mốc 2 — vượt Homei v4-1.** Pruning nông đầy đủ; LMR 1/1024 ply với chặn `moveCount`; correction history; singular extension + multi-cut, sau đó SPRT bỏ check extension; TT cụm + bit pv; qsearch kiểu YaneuraOu; lặp đúng luật (bloom filter, ±superior); quản lý thời gian cho 6 s + 0.4 s; Lazy SMP chia sẻ history.
 - **Mốc 3 — vượt Homei v4-4 (không cần NNUE).** mate3 kiểu Gikou; ProbCut; aspiration mới; HCE Lv1→Lv9 của YaneuraOu; tune lớn bằng elmo loss + SPSA; sách khai cuộc prelude 72×72 và sách chống Homei.
-- **Mốc 4 — vượt Homei v4-6_nnue (điều kiện thắng).** NNUE theo `reports/research/nnue_training.md` (15 king bucket theo đối xứng D4, FT 256×2 → 16 → 32 → 1, 8 layer stack); dữ liệu nhị phân 64 byte có nước tốt nhất; gen1 30–50 triệu thế; trộn nhãn kiểu dlshogi.
+- **Mốc 4 — vượt Homei v4-6_nnue (vượt bậc thang thường).** NNUE theo `reports/research/nnue_training.md` (15 king bucket theo đối xứng D4, FT 256×2 → 16 → 32 → 1, 8 layer stack); dữ liệu nhị phân 64 byte có nước tốt nhất; gen1 30–50 triệu thế; trộn nhãn kiểu dlshogi.
+- **Mốc 5 — Homei_v4-9 (điều kiện thắng ở mục 1).** Trận quyết định 500 ván × 3 mức, ≥ 400 thắng mỗi mức.
 
-**Đo tiến độ:** bậc thang `tools/ladder.py` đúng thứ tự `v1 → v2 → v3 → v3-2 → v3-3 → v4 → v4-1 → v4-2 → v4-3 → v4-4 → v4-5 → v4-6_nnue`. Vượt một bậc khi > 55 % và LOS ≥ 95 %, hoặc ≥ 80 % sau 60 ván. Số ván thắng do Homei hết giờ được ghi riêng, không tính là thắng trên bàn cờ. Điều kiện thắng cuối: `kijin-ladder` mode `decisive` (500 ván × 3 mức, ≥ 400 thắng mỗi mức); chỉ sang khi `check` đạt ≥ 85 % cả 3 mức.
+Khi qua mỗi mốc: cập nhật Elo của Kijin vào `CLP_engine_manager/Engineimproving.md` và bản sao `CLP_engine_manager/Kijin.md` (cạnh `Homei.md`).
+
+**Đo tiến độ:** bậc thang `tools/ladder.py` đúng thứ tự `v1 → v2 → v3 → v3-2 → v3-3 → v4 → v4-1 → v4-2 → v4-3 → v4-4 → v4-5 → v4-6_nnue → v4-9`. Vượt một bậc khi > 55 % và LOS ≥ 95 %, hoặc ≥ 80 % sau 60 ván. Số ván thắng do Homei hết giờ được ghi riêng, không tính là thắng trên bàn cờ. Điều kiện thắng cuối: `kijin-ladder` mode `decisive` (500 ván × 3 mức, ≥ 400 thắng mỗi mức); chỉ sang khi `check` đạt ≥ 85 % cả 3 mức.
 
 **Trước mỗi lần chạy việc nặng do người dùng yêu cầu:** nêu rõ việc gì, số ván/thế, thời lượng ước tính, số luồng; chạy `tools/window.py status` để biết có trong khung giờ không (nếu ngoài khung thì hỏi lại người dùng có muốn chạy vượt khung không).
 
@@ -62,13 +65,13 @@ Kijin xây từ đầu, không dựa vào Homei hay Ryuugin. Đòn bẩy chính 
 | `Kijin_v1-2` | 2026-11-28 | Sinh nước theo giai đoạn (bàn + thả-có-thể-chiếu trước, thả yên tĩnh sau và bỏ hẳn khi bị cắt tỉa) — gate vs v1-1: **34–20** (63%, LOS 0.97) | clang-cl, ~0.6 Mnps | — |
 
 ## 4b. Mốc người dùng đặt (2026-11-28)
-Bốn mốc phải vượt theo thứ tự: **(1) Homei_v3-2 → (2) Homei_v4-1 → (3) Homei_v4-4 → (4) Homei_v4-6_nnue** (mốc cuối = điều kiện thắng ở mục 1). Mỗi mốc vượt bằng cổng ladder (`tools/ladder.py`: > 55 % và LOS ≥ 95 %, hoặc ≥ 80 % sau 60 ván), đo ở 150 ms, 1 luồng. Trạng thái: chưa vượt mốc nào; bản hiện tại `Kijin_v1-2` đang ở mức Homei v2.
+Năm mốc phải vượt theo thứ tự: **(1) Homei_v3-2 → (2) Homei_v4-1 → (3) Homei_v4-4 → (4) Homei_v4-6_nnue → (5) Homei_v4-9** (mốc 5 = điều kiện thắng ở mục 1; thêm 2026-11-30). Mỗi mốc vượt bằng cổng ladder (`tools/ladder.py`: > 55 % và LOS ≥ 95 %, hoặc ≥ 80 % sau 60 ván), đo ở 150 ms, 1 luồng. Trạng thái: chưa vượt mốc nào; bản hiện tại `Kijin_v1-2` đang ở mức Homei v2.
 
 ## 5. Bậc thang Homei (150 ms, 4 luồng, Hash 256)
 
 | Bậc | Kết quả tốt nhất | Phiên bản Kijin | Ngày |
 | :--- | :--- | :--- | :--- |
-| v1 · v2 · v3 · v3-2 · v3-3 · v4 · v4-3 · v4-4 · v4-5 · **v4-6_nnue** | *(chưa đánh)* | — | — |
+| v1 · v2 · v3 · v3-2 · v3-3 · v4 · v4-3 · v4-4 · v4-5 · v4-6_nnue · **v4-9** | *(chưa đánh)* | — | — |
 
 ## 6. Trạng thái hiện tại
 - `2026-11-28`: P0 xong — cấu trúc thư mục, git, 6 agent, 6 skill, trọng tài tham chiếu (`ref/gui`, `ref/cpp-CLP`), 20 exe Homei trong `opponents/`, repo tham khảo `external/Stockfish`, `external/nnue-pytorch`, công cụ `tools/window.py`, `tools/probe_engine.py`. Tác vụ định kỳ `kijin-daily-run` (thứ 2–6, ~00:05–00:17).

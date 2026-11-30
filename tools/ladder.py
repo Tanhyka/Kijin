@@ -9,7 +9,8 @@ Usage: py -3.12 -I tools/ladder.py --kijin release/Kijin_v1-0.exe [--start v1] [
 import argparse, json, pathlib, subprocess, sys, time
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-RUNGS = ["v1", "v2", "v3", "v3-2", "v3-3", "v4", "v4-1", "v4-2", "v4-3", "v4-4", "v4-5", "v4-6_nnue"]
+RUNGS = ["v1", "v2", "v3", "v3-2", "v3-3", "v4", "v4-1", "v4-2", "v4-3", "v4-4", "v4-5", "v4-6_nnue", "v4-9"]
+NNUE_RUNGS = {"v4-6_nnue", "v4-9"}  # v4-9: only net shipped in Homei's release folder is homei_v46_gen1.nn
 
 
 def main():
@@ -37,7 +38,7 @@ def main():
                "--b", str(ROOT / "opponents" / f"Homei_{rung}.exe"), "--tc", a.tc, "--games", str(a.games),
                "--threads", str(a.threads), "--hash", str(a.hash), "--concurrency", str(a.concurrency),
                "--openings", a.openings, "--stop-los", "0.03", "--fast-pass", "0.8", "--name", name]
-        if rung == "v4-6_nnue":
+        if rung in NNUE_RUNGS:
             cmd += ["--b-nnue", str(ROOT / "opponents" / "homei_v46_gen1.nn")]
         if t_end:
             cmd += ["--minutes", f"{left:.1f}"]

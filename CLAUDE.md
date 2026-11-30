@@ -11,8 +11,11 @@ Mục tiêu duy nhất: **đánh bại `Homei_v4-6_nnue.exe` + `homei_v46_gen1.n
 - Lõi luật, search, lượng giá, NNUE của Kijin đều **tự viết**. Tham khảo kỹ thuật từ `external/` (Stockfish, nnue-pytorch) và `E:\all-code\Code1\Docs\all reference sources\Shogi engine\` (YaneuraOu, Fairy-Stockfish, apery, apery_rust, elmo, Gikou, bonanza, dlshogi...). Tôn trọng giấy phép: học ý tưởng, không chép nguyên khối mã GPL vào Kijin trừ khi Kijin cũng phát hành GPL-3.0 (Kijin chọn **GPL-3.0** để được phép tham khảo sát Stockfish/YaneuraOu).
 
 ## 2. Điều kiện chiến thắng (người dùng chốt, không tự ý đổi)
-- Trận quyết định **500 ván**: Kijin phải **thắng ≥ 400 ván** (thua + hòa ≤ 100), ở **cả 3** mức thời gian: **150 ms/nước**, **đồng hồ 6 s + 0.4 s byoyomi**, **1 s/nước**.
-- Cả hai engine **4 luồng**, **Hash 256 MB**. Homei: `OwnBook=1`, `UseNNUE=1`, `NNUEFile` = `opponents/homei_v46_gen1.nn`. Kijin được dùng sách riêng.
+- **Mục tiêu cuối cùng: Homei_v4-9.exe** (thay Homei_v4-6_nnue.exe).
+- Trận quyết định **500 ván** (Mốc 5): Kijin phải **thắng ≥ 400 ván** (thua + hòa ≤ 100) vs Homei_v4-9, ở **cả 3** mức thời gian: **150 ms/nước**, **đồng hồ 6 s + 0.4 s byoyomi**, **1 s/nước**.
+- Cả hai engine **4 luồng**, **Hash 256 MB**. Homei v4-9 (`opponents/Homei_v4-9.exe`, bản sao từ `CLP_engine\Homei\Engine release`, người dùng chỉ định 2026-11-30): `OwnBook=1`, `UseNNUE=1`, `NNUEFile` = `opponents/homei_v46_gen1.nn` (thư mục phát hành chỉ có mạng này; giả định, chưa xác nhận với người dùng). Kijin được dùng sách riêng.
+- **Mốc 1–4** (v3-2, v4-1, v4-4, v4-6_nnue): vượt qua theo luật bậc thang thường (`tools/ladder.py`). **Mốc 5** = điều kiện thắng ở trên với Homei_v4-9.
+- Khi qua mỗi mốc 1–4 (và 5): **cập nhật Elo của Kijin** vào `E:\all-code\Code1\CLP_engine\CLP_engine_manager\Engineimproving.md` (chỉ bảng Elo) và cập nhật bản sao `CLP_engine_manager\Kijin.md` (cạnh `Homei.md`). Đây là 2 ngoại lệ ghi ngoài Kijin do người dùng cho phép 2026-11-30.
 - Khai cuộc trộn 3 hạng mục: **Startpos** + **thế cân bằng do Kijin tự sinh** (thay `openings.txt` của Homei) + **thế từ ván người thật HvH** (`CLP_dataset\LPGF\HvH`). Mỗi thế đánh 2 ván đổi màu.
 - **1 ván một lúc** trong trận quyết định.
 - Đã kiểm chứng (2026-11-28, `tools/probe_engine.py`): Homei nhận `go ... camtime/xanhtime/caminc/xanhinc/camperiod/xanhperiod` và tôn trọng byoyomi.
