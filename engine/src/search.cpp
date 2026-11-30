@@ -291,6 +291,9 @@ int Worker::search(int alpha, int beta, int depth, int ply, bool pv_node) {
     if (!pv_node && !in_check && depth <= 3 && std::abs(beta) < VALUE_MATE_BOUND && static_eval - 140 * depth >= beta)
         return static_eval;
 
+    // mate threat (Gikou style): passing the turn lets the opponent mate -> no move-count / futility
+    // pruning and no LMR at this node
+    bool threat = false;
     if (!pv_node && !in_check && ply > 0 && depth >= 3 && static_eval >= beta && !pos_.reserve_pending(us) &&
         std::abs(beta) < VALUE_MATE_BOUND) {
         const int R = 2 + depth / 4;
@@ -300,6 +303,7 @@ int Worker::search(int alpha, int beta, int depth, int ply, bool pv_node) {
         pos_.undo_null();
         if (KIJIN_STOPPED()) return 0;
         if (s >= beta) return s >= VALUE_MATE_BOUND ? beta : s;
+        if (s <= -VALUE_MATE_BOUND) threat = true;
     }
 
     const int orig_alpha = alpha;
@@ -322,7 +326,7 @@ int Worker::search(int alpha, int beta, int depth, int ply, bool pv_node) {
             if (phase == 1) break;
             what = GEN_ALL;
         }
-        if (!board_phase && !pv_node && !in_check && move_count > 0 && std::abs(alpha) < VALUE_MATE_BOUND && best > -VALUE_MATE_BOUND &&
+        if (!board_phase && !pv_node && !in_check && !threat && move_count > 0 && std::abs(alpha) < VALUE_MATE_BOUND && best > -VALUE_MATE_BOUND &&
             ((depth <= 5 && move_count >= 3 + depth * depth * 2) || (depth <= 3 && static_eval + 120 + 130 * depth <= alpha))) {
             // every quiet drop would be pruned: skip generating them
             for (int t = 0; t < NPT; ++t)
@@ -376,7 +380,7 @@ int Worker::search(int alpha, int beta, int depth, int ply, bool pv_node) {
             const bool quiet = !capture && m != tt_move && m != killers_[ply][0] && m != killers_[ply][1];
             const bool maybe_check = pos_.may_give_check(m);
             // late-move and futility pruning of quiet, non-checking moves near the leaves
-            if (!pv_node && !in_check && move_count > 0 && quiet && !maybe_check && std::abs(alpha) < VALUE_MATE_BOUND &&
+            if (!pv_node && !in_check && !threat && move_count > 0 && quiet && !maybe_check && std::abs(alpha) < VALUE_MATE_BOUND &&
                 best > -VALUE_MATE_BOUND) {  // never prune while every move so far loses (mate scores stay sound)
                 const bool lmp = depth <= 5 && move_count >= 3 + depth * depth * 2;
                 const bool futile = depth <= 3 && static_eval + 120 + 130 * depth <= alpha;
@@ -406,7 +410,7 @@ int Worker::search(int alpha, int beta, int depth, int ply, bool pv_node) {
                 s = -search(-beta, -alpha, new_depth, ply + 1, pv_node);
             } else {
                 int r = 0;
-                if (depth >= 3 && move_count > 2 && quiet && !in_check) {
+                if (depth >= 3 && move_count > 2 && quiet && !in_check && !threat && best > -VALUE_MATE_BOUND) {
                     r = LMR[std::min(depth, 63)][std::min(move_count, 255)];
                     if (pv_node) --r;
                     if (gives_check) --r;
