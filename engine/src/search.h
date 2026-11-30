@@ -89,6 +89,7 @@ private:
     std::unique_ptr<int16_t[]> cont_;
     int16_t caphist_[PIDX][NPT];  // [mover piece index][captured top type]
     int cidx_[MAX_PLY + 8];
+    int evals_[MAX_PLY + 8];  // static eval per ply (-VALUE_INF when in check), for `improving`
     friend class Engine;
 };
 
