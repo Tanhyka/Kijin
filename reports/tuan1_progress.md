@@ -1,6 +1,6 @@
 # Tiến độ lô tuần 1 (theo `reports/plan_tuan1_buoc.md`)
 
-**Checkpoint (2026-11-30 08:22):** bản giữ hiện tại **`release/Kijin_v1-4.exe`** (= `Kijin_v1-4tq`, commit `7ec309c`). B10 xong: **qua mốc 1** (v3-2), qua v3-3, dừng ở v4. B11 **không đạt** (193–207), đã revert (commit `4aed1d6`); nguồn = v1-4. **Đang gate B13** `release/Kijin_v1-5rc.exe` (commit `602a6ad`: correction history + singular extension, trên nền v1-4) vs `Kijin_v1-4` → `reports/gate_B13_20261130.log`. Nếu bị ngắt: chạy lại lệnh gate (`--name gate_B13_2`). Đạt → phát hành `Kijin_v1-5`, B15 bậc thang từ v4 với v1-5; không đạt → revert, B15 với v1-4.
+**Checkpoint (2026-11-30 08:22):** bản giữ hiện tại **`release/Kijin_v1-4.exe`** (= `Kijin_v1-4tq`, commit `7ec309c`). B10 xong: **qua mốc 1** (v3-2), qua v3-3, dừng ở v4. B11 **không đạt** (193–207), đã revert (commit `4aed1d6`); nguồn = v1-4. **Gate B13** `release/Kijin_v1-5rc.exe` (commit `602a6ad`) vs `Kijin_v1-4`: đợt 1 **210–190** (400 ván, +17 Elo, chưa đủ LOS). **Đang chạy đợt 2** (`--seed 2`, `games/gate_B13_2`, `reports/gate_B13_2_20261130.log`); kết luận theo tổng 2 đợt (giữ nếu LOS tổng ≥ 0,95). Nếu bị ngắt: chạy lại đợt 2 với `--name gate_B13_3 --seed 3`. Đạt → phát hành `Kijin_v1-5`, B15 bậc thang từ v4 với v1-5; không đạt → revert, B15 với v1-4.
 
 **Mục tiêu cập nhật 2026-11-30:** mốc 5 = Homei_v4-9 (điều kiện thắng); mốc 4 = Homei_v4-6_nnue (bậc thang thường). `opponents/Homei_v4-9.exe` đã sao chép; ladder có thêm bậc `v4-9`.
 
