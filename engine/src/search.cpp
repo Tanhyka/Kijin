@@ -336,18 +336,15 @@ int Worker::search(int alpha, int beta, int depth, int ply, bool pv_node) {
         pos_.gen_legal(ml, what);
         legal_total += ml.n;
         int sc[4096];
-        if (root_list) {  // keep only the allowed root moves, ordered by their root qsearch score
+        if (root_list) {  // keep only the allowed root moves (ordered like any other node)
             int n = 0;
             for (int i = 0; i < ml.n; ++i) {
                 int rs;
-                if (eng_->root_lookup(ml.m[i], rs)) {
-                    sc[n] = ml.m[i] == tt_move ? (1 << 30) : (1 << 28) + rs + 32768;
-                    ml.m[n++] = ml.m[i];
-                }
+                if (eng_->root_lookup(ml.m[i], rs)) ml.m[n++] = ml.m[i];
             }
             ml.n = n;
         }
-        for (int i = 0; i < ml.n && !root_list; ++i) {
+        for (int i = 0; i < ml.n; ++i) {
             const Move m = ml.m[i];
             int s;
             if (m == tt_move) s = 1 << 30;
@@ -550,9 +547,9 @@ Move Engine::think(const Limits& lim, const std::function<void(const SearchInfo&
     if (ml.n == 0) return MOVE_NONE;
     main.root_best = ml.m[0];
 
-    // Root filter (Bonanza style): score every root move by -qsearch; if some moves let the
-    // opponent mate at once (qsearch runs mate1ply at its first ply) and another move does not,
-    // drop the losing ones. The scores also order the root moves.
+    // Root filter: drop root moves that create a 3rd repetition (Dieu 4) or let the opponent mate
+    // in one, when another move does neither. Only mate1ply per move (~1 us): a -qsearch per root
+    // move was far too slow with full hands (thousands of drops; no iteration finished at 150 ms).
     int n_root = ml.n;
     {
         std::vector<std::pair<int, Move>> scored;
@@ -561,20 +558,21 @@ Move Engine::think(const Limits& lim, const std::function<void(const SearchInfo&
         for (int i = 0; i < ml.n && !stop; ++i) {
             const Move m = ml.m[i];
             main.pos_.make(m, u);
-            int s;
+            int s = 0;
             if (main.occurrences(main.pos_.key, 0) >= 3) s = -VALUE_MATE + 1;  // Dieu 4: mover loses
-            else {
+            else if (!main.pos_.in_check(main.pos_.stm)) {
                 main.keys_[1] = main.pos_.key;
-                s = -main.qsearch(-VALUE_INF, VALUE_INF, 1, 0);
+                const int ms = main.mate1_score(1);
+                if (ms) s = -ms;
             }
             main.pos_.unmake(u);
             scored.push_back({s, m});
         }
         if (!stop) {
-            std::stable_sort(scored.begin(), scored.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
-            const bool cut_losing = scored.front().first > -VALUE_MATE_BOUND;
+            bool any_safe = false;
+            for (const auto& sm : scored) any_safe |= sm.first > -VALUE_MATE_BOUND;
             for (const auto& [s, m] : scored)
-                if (!cut_losing || s > -VALUE_MATE_BOUND) root_moves.push_back({m, s});
+                if (!any_safe || s > -VALUE_MATE_BOUND) root_moves.push_back({m, s});
             main.root_best = root_moves.front().first;
             n_root = int(root_moves.size());
             std::sort(root_moves.begin(), root_moves.end());
