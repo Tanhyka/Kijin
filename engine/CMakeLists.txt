@@ -7,7 +7,7 @@ if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Release)
 endif()
 
-add_executable(kijin src/main.cpp src/core.cpp src/json.cpp src/search.cpp src/eval.cpp src/protocol.cpp)
+add_executable(kijin src/main.cpp src/core.cpp src/json.cpp src/search.cpp src/eval.cpp src/protocol.cpp src/binfmt.cpp)
 find_package(Threads REQUIRED)
 target_link_libraries(kijin PRIVATE Threads::Threads)
 

@@ -11,10 +11,13 @@
 #include <iostream>
 #include <sstream>
 #include <string>
+#include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <unordered_map>
 #include <vector>
 
+#include "binfmt.h"
 #include "core.h"
 #include "search.h"
 
@@ -349,15 +352,33 @@ int main() {
             fo.close();
             std::cout << "features " << n << " skipped " << skipped << std::endl;
         } else if (cmd == "gensfen") {
-            // gensfen <games> <nodes> <seed> <outfile> [random_plies]
-            // Self-play data: one line per position "lppn|score|result", score from the side to
+            // gensfen <games> <nodes> <seed> <outfile> [random_plies] [open_limit=cp] [adj=cp] [skip_caps=0|1] [bin=0|1]
+            // Self-play data: one line per position "lppn|score|result|ply|move", score from the side to
             // move (search, cp), result from the side to move (1 win, 0 draw, -1 loss).
-            int games = 10, random_plies = 8;
+            //   open_limit  discard a game whose first searched position is outside +-open_limit (balanced openings)
+            //   adj         adjudicate a win after 4 searched plies in a row with |score| >= adj
+            //   skip_caps   do not record positions whose best move is a capture (default 1: noisy labels)
+            //   bin         write clpbin1 records (binfmt.h) instead of text
+            // Dieu 5 (Thien Nhat Hoa): when every legal move makes a 3rd occurrence the game is a draw (D-01).
+            int games = 10, random_plies = 8, open_limit = 0, adj = 0;
+            bool skip_caps = true, bin_out = false;
             uint64_t nodes = 20000, seed = 1;
             std::string out;
             is >> games >> nodes >> seed >> out >> random_plies;
+            for (std::string kv; is >> kv;) {
+                const size_t eq = kv.find('=');
+                if (eq == std::string::npos) continue;
+                const int v = std::atoi(kv.c_str() + eq + 1);
+                const std::string k = kv.substr(0, eq);
+                if (k == "open_limit") open_limit = v;
+                else if (k == "adj") adj = v;
+                else if (k == "skip_caps") skip_caps = v != 0;
+                else if (k == "bin") bin_out = v != 0;
+            }
+            const bool fresh_file = !std::filesystem::exists(out) || std::filesystem::file_size(out) == 0;
             std::ofstream fo(out, std::ios::binary | std::ios::app);
             if (!fo) { std::cout << "error cannot open " << out << std::endl; continue; }
+            if (bin_out && fresh_file) fo.write(CLPBIN_MAGIC, 8);
             rng_state = seed * 0x9E3779B97F4A7C15ULL + 7;
             Engine eng;
             eng.set_hash_mb(16);
@@ -368,17 +389,33 @@ int main() {
                 eng.clear_hash();
                 std::unordered_map<uint64_t, int> counts;
                 counts[p.key] = 1;
-                struct Rec { std::string lppn; int score; int stm; int ply; std::string best; };
+                struct Rec { std::string lppn; int score; int stm; int ply; Move best; };
                 std::vector<Rec> recs;
                 int result_cam = 0;  // +1 CAM wins, -1 XANH wins, 0 draw
+                bool discard = false;
+                int adj_sign = 0, adj_run = 0;
                 for (int ply = 0; ply < 400; ++ply) {
                     MoveList ml;
                     p.gen_legal(ml);
                     if (ml.n == 0) { result_cam = p.stm == CAM ? -1 : 1; break; }
+                    {   // Dieu 5: every legal move creates a 3rd occurrence -> draw
+                        bool all_rep = true;
+                        Undo ur;
+                        for (int i = 0; i < ml.n && all_rep; ++i) {
+                            p.make(ml.m[i], ur);
+                            const auto it = counts.find(p.key);
+                            if (it == counts.end() || it->second < 2) all_rep = false;
+                            p.unmake(ur);
+                        }
+                        if (all_rep) { result_cam = 0; break; }
+                    }
                     Move m;
                     int score = 0;
                     if (ply < random_plies + 4) {  // 4 prelude drops + random opening plies
                         m = ml.m[rnd() % uint64_t(ml.n)];
+                        // board moves are far fewer than drops: re-draw a drop a few times so stacks and captures appear
+                        for (int tries = 0; tries < 3 && mv_kind(m) == MK_DROP && !p.reserve_pending(p.stm); ++tries)
+                            m = ml.m[rnd() % uint64_t(ml.n)];
                     } else {
                         eng.root = p;
                         eng.game_counts = counts;
@@ -387,24 +424,45 @@ int main() {
                         eng.new_search();
                         m = eng.think(lim, nullptr, &score);
                         if (m == MOVE_NONE) { result_cam = p.stm == CAM ? -1 : 1; break; }
-                        if (std::abs(score) < VALUE_MATE_BOUND && !p.in_check(p.stm)) recs.push_back({p.lppn(), score, p.stm, ply, move_tuple(m)});
+                        if (open_limit > 0 && ply == random_plies + 4 && std::abs(score) > open_limit) { discard = true; break; }
+                        const int dst = mv_dst(m), kind = mv_kind(m);
+                        const bool is_cap = (kind == MK_SINGLE || kind == MK_TEAM) && p.h[dst] && pc(p.top(dst)) != p.stm;
+                        if (std::abs(score) < VALUE_MATE_BOUND && !p.in_check(p.stm) && !(skip_caps && is_cap))
+                            recs.push_back({p.lppn(), score, p.stm, ply, m});
                         if (std::abs(score) >= VALUE_MATE_BOUND) {  // adjudicate forced mates
                             result_cam = (score > 0) == (p.stm == CAM) ? 1 : -1;
                             break;
+                        }
+                        if (adj > 0) {  // lopsided for 4 searched plies in a row: adjudicate the win
+                            const int sign = std::abs(score) >= adj ? ((score > 0) == (p.stm == CAM) ? 1 : -1) : 0;
+                            adj_run = sign != 0 && sign == adj_sign ? adj_run + 1 : (sign != 0 ? 1 : 0);
+                            adj_sign = sign;
+                            if (adj_run >= 4) { result_cam = sign; break; }
                         }
                     }
                     Undo u;
                     const int mover = p.stm;
                     p.make(m, u);
-                    if (++counts[p.key] >= 3) {  // Dieu 4: the mover loses (Dieu 5 draw ignored here)
+                    if (++counts[p.key] >= 3) {  // Dieu 4: the mover loses
                         result_cam = mover == CAM ? -1 : 1;
                         break;
                     }
                 }
+                if (discard) continue;
                 for (const Rec& r : recs) {
                     const int res = r.stm == CAM ? result_cam : -result_cam;
-                    // lppn|score|result|ply|best move (move_tuple); readers must accept 3 or 5 fields
-                    fo << r.lppn << '|' << r.score << '|' << res << '|' << r.ply << '|' << r.best << '\n';
+                    if (bin_out) {
+                        Position rp;
+                        rp.set_lppn(r.lppn);
+                        DataRec dr;
+                        dr.score = r.score; dr.result = res; dr.ply = r.ply; dr.best = r.best;
+                        std::string rec;
+                        pack_record(rp, dr, rec);
+                        fo.write(rec.data(), std::streamsize(rec.size()));
+                    } else {
+                        // lppn|score|result|ply|best move (move_tuple); readers must accept 3 or 5 fields
+                        fo << r.lppn << '|' << r.score << '|' << res << '|' << r.ply << '|' << move_tuple(r.best) << '\n';
+                    }
                     ++written;
                 }
                 fo.flush();
@@ -419,6 +477,80 @@ int main() {
             maxply = std::max(1, maxply);  // rnd() % maxply below (F-04)
             if (!random_walk(n, seed, maxply, cmd == "randpos", cmd != "randpos", cmd == "mate1check")) exit_code = 1;
             if (cmd == "randpos") std::cout << "end" << std::endl;
+        } else if (cmd == "pack" || cmd == "unpack" || cmd == "bincheck") {
+            // pack <in.txt> <out.bin> [dedupe] : "lppn|score|result[|ply|move]" lines -> clpbin1 (see binfmt.h)
+            // unpack <in.bin> <out.txt>        : clpbin1 -> "lppn|score|result|ply|move" lines
+            // bincheck <in.txt>                : pack + unpack in memory, every record must round-trip
+            std::string in, out, opt;
+            is >> in;
+            if (cmd != "bincheck") is >> out >> opt;
+            if (cmd == "unpack") {
+                std::ifstream fi(in, std::ios::binary);
+                std::string data((std::istreambuf_iterator<char>(fi)), std::istreambuf_iterator<char>());
+                std::ofstream fo(out, std::ios::binary);
+                if (!fi || !fo || data.compare(0, 8, CLPBIN_MAGIC) != 0) { std::cout << "error cannot read clpbin" << std::endl; continue; }
+                const char* cur = data.data() + 8;
+                const char* end = data.data() + data.size();
+                uint64_t n = 0;
+                Position q;
+                DataRec r;
+                while (cur < end) {
+                    if (!unpack_record(cur, end, q, r)) { std::cout << "error bad record after " << n << std::endl; exit_code = 1; break; }
+                    fo << q.lppn() << '|' << r.score << '|' << r.result << '|' << r.ply << '|'
+                       << (r.best == MOVE_NONE ? std::string("none") : move_tuple(r.best)) << '\n';
+                    ++n;
+                }
+                std::cout << "unpack records " << n << std::endl;
+                continue;
+            }
+            std::ifstream fi(in, std::ios::binary);
+            if (!fi) { std::cout << "error cannot open " << in << std::endl; continue; }
+            std::string blob = CLPBIN_MAGIC, l;
+            std::unordered_map<uint64_t, int> seen;
+            uint64_t n = 0, skipped = 0, dups = 0, nomove = 0;
+            while (std::getline(fi, l)) {
+                while (!l.empty() && (l.back() == '\n' || l.back() == '\r')) l.pop_back();
+                std::vector<std::string> f;
+                for (size_t a = 0;;) {
+                    const size_t b2 = l.find('|', a);
+                    f.push_back(l.substr(a, b2 == std::string::npos ? std::string::npos : b2 - a));
+                    if (b2 == std::string::npos) break;
+                    a = b2 + 1;
+                }
+                Position q;
+                if (f.size() < 3 || !q.set_lppn(f[0])) { ++skipped; continue; }
+                if (opt == "dedupe" && !seen.emplace(q.key, 1).second) { ++dups; continue; }
+                DataRec r;
+                r.score = std::atoi(f[1].c_str());
+                r.result = std::atoi(f[2].c_str());
+                if (f.size() >= 4) r.ply = std::atoi(f[3].c_str()); else r.ply = q.ply;
+                if (f.size() >= 5 && f[4] != "none") {
+                    r.best = find_tuple(q, f[4]);
+                    if (r.best == MOVE_NONE) ++nomove;
+                }
+                if (cmd == "bincheck") {
+                    std::string one;
+                    pack_record(q, r, one);
+                    const char* cur = one.data();
+                    Position q2;
+                    DataRec r2;
+                    if (!unpack_record(cur, one.data() + one.size(), q2, r2) || cur != one.data() + one.size() || q2.lppn() != q.lppn() ||
+                        q2.key != q.key || r2.score != std::clamp(r.score, -32000, 32000) || r2.result != std::clamp(r.result, -1, 1) ||
+                        r2.ply != r.ply || r2.best != r.best) {
+                        std::cout << "FAIL bincheck at " << l.substr(0, 80) << std::endl;
+                        exit_code = 1;
+                        break;
+                    }
+                } else {
+                    pack_record(q, r, blob);
+                }
+                ++n;
+            }
+            if (cmd == "pack") {
+                std::ofstream fo(out, std::ios::binary);
+                fo.write(blob.data(), std::streamsize(blob.size()));
+            }
+            std::cout << cmd << " records " << n << " skipped " << skipped << " dups " << dups << " move_not_found " << nomove << std::endl;
         } else if (cmd == "eval") {
             std::cout << "eval " << evaluate(pos) << std::endl;
         } else if (cmd == "evalsym") {

@@ -695,9 +695,55 @@ def t_p4sym(a):
     return line[0]
 
 
+def t_p5bin(a):
+    """P5: clpbin1 pack -> unpack round trip in C++, and the Python reader (tools/clpbin.py) agrees."""
+    import tempfile
+    sys.path.insert(0, str(ROOT / "tools"))
+    import clpbin
+    _, out = dev(a.exe, [f"randpos 400 {a.seed} 120"], 300)
+    lp = [l for l in out if l.startswith("lppn1")]
+    check(len(lp) >= 300, f"only {len(lp)} positions")
+    # a legal best move for the first 100 positions, taken from the engine's own move list
+    cmds = []
+    for l in lp[:100]:
+        cmds += [f"lppn {l}", "moves"]
+    _, mv = dev(a.exe, cmds, 300)
+    tuples, cur = [], None
+    for l in mv:
+        if l.startswith("end "):
+            tuples.append(cur)
+            cur = None
+        elif not l.startswith("error") and cur is None:
+            cur = l
+    check(len(tuples) == 100, f"{len(tuples)} move lists")
+    with tempfile.TemporaryDirectory() as d:
+        txt, binf, back = str(pathlib.Path(d) / "in.txt"), str(pathlib.Path(d) / "p.bin"), str(pathlib.Path(d) / "back.txt")
+        lines = []
+        for i, l in enumerate(lp):
+            best = tuples[i] if i < 100 and tuples[i] else "none"
+            lines.append(f"{l}|{(i * 37) % 900 - 450}|{i % 3 - 1}|{l.split()[-1]}|{best}")
+        open(txt, "w", encoding="utf8").write("\n".join(lines) + "\n")
+        rc, o = dev(a.exe, [f"bincheck {txt}", f"pack {txt} {binf}", f"unpack {binf} {back}"], 300)
+        check(rc == 0 and not [x for x in o if x.startswith("FAIL") or (x.startswith("error") and x != "error unknown command")], f"C++ side: {o[-4:]}")
+        check(any(x.startswith("pack records ") and f"records {len(lp)} " in x for x in o), f"pack count: {o}")
+        got = open(back, encoding="utf8").read().splitlines()
+        check(len(got) == len(lp), f"{len(got)} unpacked lines")
+        for i, (g, w) in enumerate(zip(got, lines)):
+            check(g == w, f"line {i}: {g[:70]} != {w[:70]}")
+        recs = list(clpbin.records(open(binf, "rb").read()))
+        check(len(recs) == len(lp), f"python reader found {len(recs)}")
+        for i, r in enumerate(recs):
+            w = lines[i].split("|")
+            check(r["lppn"] == w[0] and r["score"] == int(w[1]) and r["result"] == int(w[2]) and r["ply"] == int(w[3]),
+                  f"python record {i} differs: {r['lppn'][:60]}")
+            check((r["move"] != 0) == (w[4] != "none"), f"python move {i}")
+        size = pathlib.Path(binf).stat().st_size
+    return f"{len(lp)} records, {size / len(lp):.0f} bytes/record"
+
+
 TESTS = [("f01", t_f01), ("f02", t_f02), ("f03", t_f03), ("f04", t_f04), ("f06", t_f06), ("f07", t_f07),
          ("f08", t_f08), ("f09", t_f09), ("f10", t_f10), ("f14", t_f14), ("f15", t_f15), ("k02", t_k02),
-         ("k03", t_k03), ("k04", t_k04), ("k12", t_k12), ("k14", t_k14), ("k15", t_k15), ("p4sym", t_p4sym),
+         ("k03", t_k03), ("k04", t_k04), ("k12", t_k12), ("k14", t_k14), ("k15", t_k15), ("p4sym", t_p4sym), ("p5bin", t_p5bin),
          ("b3", t_b3), ("b4", t_b4), ("b5", t_b5), ("b6", t_b6), ("b8", t_b8)]
 
 
