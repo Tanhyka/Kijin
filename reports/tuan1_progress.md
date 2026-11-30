@@ -1,3 +1,9 @@
+# Lô 2 — G0 XONG 13:05 (dừng theo lệnh người dùng, không làm gì thêm)
+Kijin_v1-5 vs Homei v4-1, 4 luồng, Hash 256: 150 ms 33–19 (52 ván, +96, LOS 0,97); 1 s 15–5 (+191, LOS 0,99); 6 s+0,4 s 20–0 (Homei hết giờ 2 ván). Ở 1 luồng/150 ms trước đó 9–19. Chưa build/commit `main.cpp` (gensfen `ply|move`, features 3/5 trường).
+
+# Lô 2 (theo plan đích v4-9) — checkpoint
+**2026-11-30 12:05:** G0 đang chạy: Kijin_v1-5 vs Homei v4-1, 4 luồng, Hash 256, concurrency 1, lần lượt 150 ms (60 ván), 1000 ms (40 ván), 6000+400b (24 ván); log `reports/g0_v41_*_4t.log`, kết quả `games/g0_v41_*/summary.json`. Nếu bị ngắt: chạy lại mức chưa có summary. Đã sửa (CHƯA build, CHƯA commit) `engine/src/main.cpp`: gensfen ghi `lppn|score|result|ply|move`; `features` đọc được cả 3 và 5 trường. Việc kế: sau khi G0 xong thì build (tránh làm lệch thời gian trận), kiểm perft/bench/features trên gen1, commit; rồi profile NPS. Plan: `C:\Users\Turtleplayshogi\.claude\plans\crystalline-forging-unicorn-of-302af779-2239-46ad-8cd4-1de8cfe524be.md`.
+
 # Tiến độ lô tuần 1 (theo `reports/plan_tuan1_buoc.md`)
 
 **LÔ TUẦN 1 XONG (2026-11-30 11:58).** Bản tốt nhất `release/Kijin_v1-5.exe`. Qua mốc 1; dừng ở v4-1 (mốc 2). Kế hoạch tuần 2: xem mục cuối `reports/2026-11-30_tuan1.md`.

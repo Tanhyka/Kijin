@@ -289,13 +289,17 @@ int main() {
             while (std::fgets(buf, sizeof buf, fi)) {
                 std::string l(buf);
                 while (!l.empty() && (l.back() == '\n' || l.back() == '\r')) l.pop_back();
-                const size_t a = l.find('|'), b = l.rfind('|');
-                if (a == std::string::npos || a == b) { ++skipped; continue; }
+                // "lppn|score|result" (gen0/gen1) or "lppn|score|result|ply|move" (newer)
+                const size_t a = l.find('|');
+                const size_t b = a == std::string::npos ? a : l.find('|', a + 1);
+                if (a == std::string::npos || b == std::string::npos) { ++skipped; continue; }
+                const size_t e = l.find('|', b + 1);
                 Position p;
                 if (!p.set_lppn(l.substr(0, a)) || p.in_check(p.stm)) { ++skipped; continue; }
                 int f[EVAL_NW];
                 eval_features(p, f);
-                std::fprintf(fo, "%s %s", l.substr(a + 1, b - a - 1).c_str(), l.substr(b + 1).c_str());
+                std::fprintf(fo, "%s %s", l.substr(a + 1, b - a - 1).c_str(),
+                             l.substr(b + 1, e == std::string::npos ? std::string::npos : e - b - 1).c_str());
                 for (int i = 0; i < EVAL_NW; ++i) std::fprintf(fo, " %d", f[i]);
                 std::fputc('\n', fo);
                 ++n;
@@ -323,7 +327,7 @@ int main() {
                 eng.clear_hash();
                 std::unordered_map<uint64_t, int> counts;
                 counts[p.key] = 1;
-                struct Rec { std::string lppn; int score; int stm; };
+                struct Rec { std::string lppn; int score; int stm; int ply; std::string best; };
                 std::vector<Rec> recs;
                 int result_cam = 0;  // +1 CAM wins, -1 XANH wins, 0 draw
                 for (int ply = 0; ply < 400; ++ply) {
@@ -341,7 +345,7 @@ int main() {
                         lim.nodes = nodes;
                         m = eng.think(lim, nullptr, &score);
                         if (m == MOVE_NONE) { result_cam = p.stm == CAM ? -1 : 1; break; }
-                        if (std::abs(score) < VALUE_MATE_BOUND && !p.in_check(p.stm)) recs.push_back({p.lppn(), score, p.stm});
+                        if (std::abs(score) < VALUE_MATE_BOUND && !p.in_check(p.stm)) recs.push_back({p.lppn(), score, p.stm, ply, move_tuple(m)});
                         if (std::abs(score) >= VALUE_MATE_BOUND) {  // adjudicate forced mates
                             result_cam = (score > 0) == (p.stm == CAM) ? 1 : -1;
                             break;
@@ -357,7 +361,8 @@ int main() {
                 }
                 for (const Rec& r : recs) {
                     const int res = r.stm == CAM ? result_cam : -result_cam;
-                    std::fprintf(fo, "%s|%d|%d\n", r.lppn.c_str(), r.score, res);
+                    // lppn|score|result|ply|best move (move_tuple); readers must accept 3 or 5 fields
+                    std::fprintf(fo, "%s|%d|%d|%d|%s\n", r.lppn.c_str(), r.score, res, r.ply, r.best.c_str());
                     ++written;
                 }
                 std::fflush(fo);
