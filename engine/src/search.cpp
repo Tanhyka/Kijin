@@ -195,9 +195,13 @@ void Worker::prepare(const Position& root) {
 int Worker::occurrences(uint64_t key, int ply) const {
     // occurrences of `key` if it is reached at ply+1: game history + current search path + itself
     int n = 1;
-    auto it = eng_->game_counts.find(key);
-    if (it != eng_->game_counts.end()) n += it->second;
-    for (int i = 1; i <= ply; ++i)
+    if (eng_->game_bloom_[(key >> 6) & 63] >> (key & 63) & 1) {  // most keys are not in the game history
+        auto it = eng_->game_counts.find(key);
+        if (it != eng_->game_counts.end()) n += it->second;
+    }
+    // the key contains the side to move, so only every second ancestor can match (P3: a null move
+    // in the path shifts the parity; such "repetitions" are artefacts anyway, see D-03)
+    for (int i = ply - 1; i >= 1; i -= 2)
         if (keys_[i] == key) ++n;
     return n;
 }
@@ -232,6 +236,17 @@ int Worker::qsearch(int alpha, int beta, int ply, int qd) {
     const bool in_check = pos_.in_check(us);
     Undo u;
 
+    // P3: qsearch results share the main TT (stored with depth 0); used for cutoffs in null-window nodes
+    TTData qtt;
+    const bool q_hit = eng_->tt_probe(pos_.key, qtt);
+    const bool q_deeper = q_hit && qtt.depth > 0;  // never overwrite a real search entry with a qsearch one
+    if (q_hit && beta - alpha == 1) {
+        const int ts = score_from_tt(qtt.score, ply);
+        if (qtt.bound == 3 || (qtt.bound == 2 && ts >= beta) || (qtt.bound == 1 && ts <= alpha)) return ts;
+    }
+    const int q_orig_alpha = alpha;
+    Move q_best_move = MOVE_NONE;
+
     if (in_check) {
         MoveList ml;
         pos_.gen_legal(ml);
@@ -252,12 +267,14 @@ int Worker::qsearch(int alpha, int beta, int ply, int qd) {
             if (KIJIN_STOPPED()) return 0;
             if (s > best) {
                 best = s;
+                q_best_move = ml.m[i];
                 if (s > alpha) {
                     alpha = s;
                     if (s >= beta) break;
                 }
             }
         }
+        if (non_rep && !q_deeper) eng_->tt_store(pos_.key, q_best_move, best, 0, best >= beta ? 2 : (best > q_orig_alpha ? 3 : 1), ply);
         return non_rep ? best : 0;
     }
 
@@ -303,12 +320,14 @@ int Worker::qsearch(int alpha, int beta, int ply, int qd) {
         if (KIJIN_STOPPED()) return 0;
         if (s > best) {
             best = s;
+            q_best_move = caps[i];
             if (s > alpha) {
                 alpha = s;
                 if (s >= beta) break;
             }
         }
     }
+    if (!q_deeper) eng_->tt_store(pos_.key, q_best_move, best, 0, best >= beta ? 2 : (best > q_orig_alpha ? 3 : 1), ply);
     return best;
 }
 
@@ -337,6 +356,9 @@ int Worker::search(int alpha, int beta, int depth, int ply, bool pv_node) {
         }
     }
 
+    // internal iterative reduction (P3): no hash move at a deep node -> search it one ply shallower
+    if (!in_check && depth >= 5 && tt_move == MOVE_NONE) --depth;
+
     // mate in one (only on a TT miss: a stored entry means this node was already tried)
     if (ply > 0 && !in_check && !tt_hit) {
         const int s = mate1_score(ply);
@@ -355,7 +377,7 @@ int Worker::search(int alpha, int beta, int depth, int ply, bool pv_node) {
     bool threat = false;
     if (!pv_node && !in_check && ply > 0 && depth >= 3 && static_eval >= beta && !pos_.reserve_pending(us) &&
         std::abs(beta) < VALUE_MATE_BOUND) {
-        const int R = 2 + depth / 4;
+        const int R = 2 + depth / 4 + std::min(3, (static_eval - beta) / 200);
         pos_.do_null();
         keys_[ply + 1] = pos_.key;
         cidx_[ply] = -1;
@@ -564,7 +586,11 @@ int Worker::search(int alpha, int beta, int depth, int ply, bool pv_node) {
 void Worker::iterate(int max_depth, bool) {
     // helper thread: plain iterative deepening; odd helpers start one ply deeper for diversity
     int best_score = 0;
-    for (int d = 1 + (id_ & 1); d <= max_depth; ++d) {
+    // Lazy SMP depth diversification (Stockfish skip-block pattern): helpers skip different depths
+    static constexpr int SKIP_SIZE[20] = {1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4};
+    static constexpr int SKIP_PHASE[20] = {0, 1, 0, 1, 2, 3, 0, 1, 2, 3, 4, 5, 0, 1, 2, 3, 4, 5, 6, 7};
+    for (int d = 1; d <= max_depth; ++d) {
+        if (d >= 3 && ((d + SKIP_PHASE[(id_ - 1) % 20]) / SKIP_SIZE[(id_ - 1) % 20]) % 2) continue;
         int s;
         if (d >= 5 && std::abs(best_score) < VALUE_MATE_BOUND) {
             int delta = 60 + 10 * (id_ % 3);
@@ -652,6 +678,8 @@ Move Engine::think(const Limits& lim, const std::function<void(const SearchInfo&
             tick_mask_ = hard_ms_ < 400 ? 255 : 1023;  // K-08: look at the clock more often when time is short
         }
     }
+    std::memset(game_bloom_, 0, sizeof game_bloom_);
+    for (const auto& kv : game_counts) game_bloom_[(kv.first >> 6) & 63] |= 1ULL << (kv.first & 63);
     for (auto& w : workers_) w->prepare(root);
     Worker& main = *workers_[0];
 

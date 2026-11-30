@@ -134,6 +134,7 @@ private:
     uint64_t node_limit_ = 0;
     std::chrono::steady_clock::time_point start_;
     int64_t hard_ms_ = 0;
+    uint64_t game_bloom_[64] = {};  // 4096-bit filter over game_counts keys (built in think)
     uint32_t tick_mask_ = 1023;  // the main worker checks the clock every tick_mask_+1 nodes
     bool time_limited_ = false;
     friend class Worker;
