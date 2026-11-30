@@ -618,7 +618,6 @@ std::vector<Move> Engine::extract_pv(Move first) {
 }
 
 Move Engine::think(const Limits& lim, const std::function<void(const SearchInfo&)>& on_info, int* score_out) {
-    stop = false;
     node_limit_ = lim.nodes;
     start_ = std::chrono::steady_clock::now();
     const int us = root.stm;

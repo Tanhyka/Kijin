@@ -106,6 +106,9 @@ public:
     std::unordered_map<uint64_t, int> game_counts;
 
     std::atomic<bool> stop{false};
+    // Clears `stop`; call before each think(). think() itself never clears it, so a stop request
+    // that arrives before the search thread starts is not lost (F-01).
+    void new_search() { stop = false; }
     Move think(const Limits& lim, const std::function<void(const SearchInfo&)>& on_info, int* score_out = nullptr);
 
     // shared state used by workers

@@ -257,6 +257,7 @@ int main() {
                 eng.root = p;
                 eng.game_counts.clear();
                 eng.game_counts[p.key] = 1;
+                eng.new_search();
                 Move best = eng.think(lim, [&](const SearchInfo& si) {
                     std::cout << "depth " << si.depth << " score " << si.score << " nodes " << si.nodes << " ms " << si.ms << " pv";
                     for (Move m : si.pv) std::cout << " [" << move_tuple(m) << "]";
@@ -349,6 +350,7 @@ int main() {
                         eng.game_counts = counts;
                         Limits lim;
                         lim.nodes = nodes;
+                        eng.new_search();
                         m = eng.think(lim, nullptr, &score);
                         if (m == MOVE_NONE) { result_cam = p.stm == CAM ? -1 : 1; break; }
                         if (std::abs(score) < VALUE_MATE_BOUND && !p.in_check(p.stm)) recs.push_back({p.lppn(), score, p.stm, ply, move_tuple(m)});

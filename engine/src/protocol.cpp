@@ -177,6 +177,7 @@ private:
             emit("bestmove id " + std::to_string(id) + " none reason terminal result64 " + b64url_encode(json_dump(result_)));
             return;
         }
+        eng_.new_search();  // before the thread starts: a following "stop" must not be lost (F-01)
         worker_ = std::thread([this, id, lim]() {
             int score = 0;
             Move best = eng_.think(lim, [id](const SearchInfo& si) {
