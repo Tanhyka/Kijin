@@ -185,6 +185,14 @@ int type_of_char(char ch) {
 }  // namespace
 
 bool Position::set_lppn(const std::string& text, std::string* err) {
+    // all or nothing: a rejected LPPN leaves the current position untouched (F-06)
+    Position tmp;
+    if (!tmp.parse_lppn(text, err)) return false;
+    *this = tmp;
+    return true;
+}
+
+bool Position::parse_lppn(const std::string& text, std::string* err) {
     auto fail = [&](const char* m) {
         if (err) *err = m;
         return false;

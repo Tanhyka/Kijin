@@ -118,6 +118,7 @@ public:
     uint64_t compute_key() const;
 
 private:
+    bool parse_lppn(const std::string& text, std::string* err);  // set_lppn body (may leave *this partial)
     bool attacked_x(int s, int by, int x) const;  // attacked(s, by) with square x treated as empty
     void detach(int s);
     void attach(int s);
