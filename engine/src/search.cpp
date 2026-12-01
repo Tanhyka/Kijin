@@ -623,6 +623,12 @@ bool Engine::root_lookup(Move m, int& score) const {
     return true;
 }
 
+Move Engine::dfpn_probe(const Position& p, uint64_t node_limit, int64_t ms_limit) {
+    Worker& w = *workers_[0];
+    w.prepare(p);
+    return w.dfpn_root(node_limit, ms_limit);
+}
+
 std::vector<Move> Engine::extract_pv(Move first) {
     std::vector<Move> pv;
     Position p = root;
@@ -722,6 +728,25 @@ Move Engine::think(const Limits& lim, const std::function<void(const SearchInfo&
         }
     }
 
+    // Root mate proof (df-pn): a short probe before the normal search, a larger one once the search says we
+    // are better (see the iteration loop). A forced mate beyond the fixed-depth horizon wins at once.
+    auto try_mate = [&](uint64_t nodes, int64_t ms) -> Move {
+        const Move mm = main.dfpn_root(nodes, std::max<int64_t>(2, ms));
+        if (mm != MOVE_NONE) {
+            if (score_out) *score_out = VALUE_MATE - 21;
+            if (on_info) {
+                const int64_t t = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start_).count();
+                on_info(SearchInfo{1, VALUE_MATE - 21, total_nodes(), t, {mm}});
+            }
+        }
+        return mm;
+    };
+    const bool dfpn_ok = dfpn_pct > 0 && n_root > 1 && !stop && lim.nodes == 0;
+    if (dfpn_ok) {
+        const Move mm = try_mate(2000, (time_limited_ ? soft : 1000) * dfpn_pct / 400);
+        if (mm != MOVE_NONE) return mm;
+    }
+
     std::vector<std::thread> helpers;
     const int max_depth = lim.depth;
     for (size_t i = 1; i < workers_.size(); ++i)
@@ -760,6 +785,14 @@ Move Engine::think(const Limits& lim, const std::function<void(const SearchInfo&
         const int64_t ms =
             std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start_).count();
         if (on_info) on_info(SearchInfo{d, s, total_nodes(), ms, extract_pv(best)});
+        if (dfpn_ok && d == 6 && s >= 50) {  // better and still unresolved: a deeper mate proof
+            const Move mm = try_mate(60000, (time_limited_ ? soft : 1000) * dfpn_pct / 100);
+            if (mm != MOVE_NONE) {
+                stop = true;
+                for (auto& th : helpers) th.join();
+                return mm;
+            }
+        }
         if (n_root == 1 && time_limited_) break;
         if (time_limited_) {
             // stability: a new best move or a falling score earns more time, a settled search less

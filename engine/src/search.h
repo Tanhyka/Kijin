@@ -14,7 +14,7 @@
 
 namespace kijin {
 
-constexpr const char* KIJIN_VERSION = "v1-8";  // handshake name; bump with every release
+constexpr const char* KIJIN_VERSION = "v1-9";  // handshake name; bump with every release
 
 constexpr int VALUE_MATE = 30000;
 constexpr int VALUE_INF = 32000;
@@ -90,6 +90,9 @@ public:
     int completed_score = 0;
     Move completed_move = MOVE_NONE;
     void iterate(int max_depth, bool main);  // helper threads
+    // Proof-number (df-pn) mate solver over checking moves: returns the first move of a proven forced
+    // mate from the root position, or MOVE_NONE (no proof within the node / time budget).
+    Move dfpn_root(uint64_t node_limit, int64_t ms_limit);
 
 private:
     int occurrences(uint64_t key, int ply) const;
@@ -100,6 +103,15 @@ private:
     int see_rec(int d, int n);
     void clear_tables();
     Move mate1_move_ = MOVE_NONE;
+    // df-pn state (dfpn.cpp)
+    struct DfpnEntry { uint32_t pn = 1, dn = 1; };
+    std::unordered_map<uint64_t, DfpnEntry> dfpn_tt_;
+    uint64_t dfpn_nodes_ = 0, dfpn_limit_ = 0;
+    int64_t dfpn_ms_ = 0;
+    std::chrono::steady_clock::time_point dfpn_start_;
+    bool dfpn_abort_ = false;
+    void dfpn_children(bool or_node, int ply, MoveList& out);
+    void dfpn_mid(bool or_node, uint32_t thpn, uint32_t thdn, int ply);
     Engine* eng_;
     int id_;
     Position pos_;
@@ -123,6 +135,7 @@ public:
     void clear_hash();
     void set_threads(int n);
     int64_t move_overhead_ms = 15;
+    int dfpn_pct = 0;  // (experiment, 0 = off: gate v1-9a vs v1-8 = 60-59-2) share (%) of the soft time spent on a root mate proof before the normal search; 0 = off
 
     // Root position and full game repetition counts (key -> occurrences, root included).
     Position root;
@@ -145,6 +158,8 @@ public:
     // restriction. Moves that let the opponent mate at once are removed when an alternative exists.
     std::vector<std::pair<Move, int>> root_moves;
     bool root_lookup(Move m, int& score) const;
+    // Dev / test: df-pn mate proof for `p` (side to move not in check or in check), MOVE_NONE if none found.
+    Move dfpn_probe(const Position& p, uint64_t node_limit, int64_t ms_limit);
 
 private:
     std::vector<Move> extract_pv(Move first);

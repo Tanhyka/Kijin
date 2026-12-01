@@ -13,6 +13,6 @@ cmake --build "%ROOT%\build-pgo-gen" || exit /b 1
 set LLVM_PROFILE_FILE=%PROF%\kijin-%%p.profraw
 (echo x& echo bench 5& echo bench 6& echo quit) | "%ROOT%\build-pgo-gen\kijin.exe" >nul
 "C:\Program Files\LLVM\bin\llvm-profdata.exe" merge -output="%PROF%\kijin.profdata" "%PROF%"\*.profraw || exit /b 1
-cmake -S "%ROOT%\engine" -B "%ROOT%\build-pgo" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER="%CXX%" -DKIJIN_PGO_GEN=OFF -DKIJIN_PGO_USE="%PROF%\kijin.profdata" -DKIJIN_LTO=ON >nul || exit /b 1
+cmake -S "%ROOT%\engine" -B "%ROOT%\build-pgo" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER="%CXX%" -DKIJIN_PGO_GEN=OFF -DKIJIN_PGO_USE="%PROF%\kijin.profdata" -DKIJIN_LTO=OFF >nul || exit /b 1
 cmake --build "%ROOT%\build-pgo" || exit /b 1
 echo BUILD_OK %ROOT%\build-pgo\kijin.exe

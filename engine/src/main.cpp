@@ -553,6 +553,116 @@ int main() {
             std::cout << cmd << " records " << n << " skipped " << skipped << " dups " << dups << " move_not_found " << nomove << std::endl;
         } else if (cmd == "eval") {
             std::cout << "eval " << evaluate(pos) << std::endl;
+        } else if (cmd == "dfpncheck") {
+            // dfpncheck <n> <seed> <maxply> <brute_depth>: random positions (side to move not in check); a brute-force
+            // AND/OR mate search (attacker moves <= brute_depth) must be matched by df-pn, and every df-pn proof is
+            // re-verified by brute force with a deeper bound (soundness).
+            int n = 500, maxply = 120, bd = 3;
+            uint64_t seed = 1;
+            std::string file;
+            is >> n >> seed >> maxply >> bd >> file;
+            maxply = std::clamp(maxply, 1, MAX_PLY);
+            std::vector<std::string> from_file;  // optional: positions "lppn|..." of this file, ones with |score| >= 400 first
+            if (!file.empty()) {
+                std::ifstream fi(file);
+                for (std::string l; std::getline(fi, l);) {
+                    const size_t a1 = l.find('|'), b1 = a1 == std::string::npos ? a1 : l.find('|', a1 + 1);
+                    if (b1 == std::string::npos) continue;
+                    if (std::abs(std::atoi(l.substr(a1 + 1, b1 - a1 - 1).c_str())) >= 400) from_file.push_back(l.substr(0, a1));
+                }
+            }
+            size_t ff = 0;
+            rng_state = seed * 0x9E3779B97F4A7C15ULL + 1;
+            Engine eng;
+            eng.set_hash_mb(4);
+            struct Brute {
+                uint64_t budget = 0;
+                bool or_node(Position& p, int d) {
+                    const int us = p.stm;
+                    MoveList ml;
+                    p.gen_legal(ml);
+                    Undo u;
+                    for (int i = 0; i < ml.n; ++i) {
+                        if (!p.may_give_check(ml.m[i])) continue;
+                        if (budget == 0) return false;
+                        --budget;
+                        p.make(ml.m[i], u);
+                        bool mate = false;
+                        if (p.in_check(p.stm)) {
+                            MoveList ev;
+                            p.gen_legal(ev);
+                            if (ev.n == 0) mate = true;
+                            else if (d > 1) {
+                                mate = true;
+                                Undo u2;
+                                for (int j = 0; j < ev.n && mate; ++j) {
+                                    p.make(ev.m[j], u2);
+                                    mate = or_node(p, d - 1);
+                                    p.unmake(u2);
+                                }
+                            }
+                        }
+                        p.unmake(u);
+                        (void)us;
+                        if (mate) return true;
+                    }
+                    return false;
+                }
+            };
+            int checked = 0, brute_mates = 0, dfpn_found = 0, missed = 0, unsound = 0;
+            while (checked < n) {
+                Position p;
+                if (!file.empty()) {
+                    if (ff >= from_file.size()) break;
+                    if (!p.set_lppn(from_file[ff++])) continue;
+                } else {
+                    p.set_startpos();
+                    const int len = 8 + int(rnd() % uint64_t(maxply));
+                    for (int i = 0; i < len; ++i) {
+                        MoveList ml;
+                        p.gen_legal(ml);
+                        if (ml.n == 0) break;
+                        Undo u;
+                        p.make(ml.m[rnd() % uint64_t(ml.n)], u);
+                    }
+                }
+                if (p.in_check(p.stm) || p.reserve_pending(p.stm)) continue;
+                ++checked;
+                Position q = p;
+                Brute b1;
+                b1.budget = 300000;
+                const bool bm = b1.or_node(q, bd);
+                brute_mates += bm;
+                eng.root = p;
+                eng.game_counts.clear();
+                eng.game_counts[p.key] = 1;
+                const Move m = eng.dfpn_probe(p, 400000, 2000);
+                if (m != MOVE_NONE) {
+                    ++dfpn_found;
+                    // soundness: after the proof move every defence must lose to a mate of <= bd + 3 attacker moves
+                    Position r = p;
+                    Undo u;
+                    r.make(m, u);
+                    bool ok = true;
+                    MoveList ev;
+                    r.gen_legal(ev);
+                    Brute b2;
+                    b2.budget = 3000000;
+                    for (int j = 0; j < ev.n && ok; ++j) {
+                        Undo u2;
+                        r.make(ev.m[j], u2);
+                        ok = b2.or_node(r, bd + 3);
+                        r.unmake(u2);
+                    }
+                    if (!ok && b2.budget > 0) { ++unsound; std::cout << "UNSOUND " << p.lppn() << " " << move_tuple(m) << std::endl; }
+                } else if (bm) {
+                    ++missed;
+                    std::cout << "MISSED " << p.lppn() << std::endl;
+                }
+            }
+            std::cout << "dfpncheck positions=" << checked << " brute_mates=" << brute_mates << " dfpn_found=" << dfpn_found
+                      << " missed=" << missed << " unsound=" << unsound << std::endl;
+            if (unsound) exit_code = 1;
         } else if (cmd == "acccheck") {
             // acccheck <n> <seed> <maxply>: random walks with push/pop; the incremental evaluator must equal
             // eval_features / evaluate() after every move, every undo and after a 3-deep make/unmake (P6 test)

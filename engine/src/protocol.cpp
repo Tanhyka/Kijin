@@ -50,7 +50,7 @@ struct Option {
 };
 const Option OPTIONS[] = {
     {"Threads", 1, 1, 32}, {"Hash", 64, 1, 2048}, {"MultiPV", 1, 1, 1},
-    {"Depth", 100, 1, 100}, {"MoveOverhead", 15, 0, 1000}, {"OwnBook", 0, 0, 1},  // no opening book yet
+    {"Depth", 100, 1, 100}, {"MoveOverhead", 15, 0, 1000}, {"OwnBook", 0, 0, 1}, {"DfpnPct", 0, 0, 100},  // no opening book yet
 };
 
 // Whole-string integer parse (K-15): "abc", "12x" and "" are rejected instead of read as 0 / 12.
@@ -147,6 +147,7 @@ private:
         else if (name == "Threads") eng_.set_threads(x);
         else if (name == "Depth") depth_limit_ = x;
         else if (name == "MoveOverhead") eng_.move_overhead_ms = x;
+        else if (name == "DfpnPct") eng_.dfpn_pct = x;
         emit("optionok name " + name + " value " + std::to_string(x));
     }
 
