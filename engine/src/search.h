@@ -14,7 +14,7 @@
 
 namespace kijin {
 
-constexpr const char* KIJIN_VERSION = "v1-6";  // handshake name; bump with every release
+constexpr const char* KIJIN_VERSION = "v1-8";  // handshake name; bump with every release
 
 constexpr int VALUE_MATE = 30000;
 constexpr int VALUE_INF = 32000;
