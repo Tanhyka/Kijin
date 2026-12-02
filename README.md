@@ -5,10 +5,11 @@ Kijin is an engine for **Cờ Long Phượng** (CLP), a 9×9 Vietnamese drop-and
 Status: under construction (rules core next).
 
 ## Layout
-- `engine/`: C++20 engine sources (CMake)
+- `Kijinengine/engine/`: C++20 engine sources (CMake)
+- `Kijinengine/build/`: build output folders (`build-msvc`, `build-clang`, `build-pgo`, ...)
 - `tools/`: match runner, SPRT/SPSA, data generation, training, compute-window guard
 - `ref/`: rules, protocol and mate-suite documents, plus reference referees used for cross-checking
-- `reports/`: batch and milestone reports (Vietnamese)
+- `reports/`: batch and milestone reports (Vietnamese); older reports in `reports/oldreport/`
 
 Binaries, networks, training data and game records are not stored in this repository.
 

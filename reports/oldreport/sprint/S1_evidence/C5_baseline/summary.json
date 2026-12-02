@@ -1,0 +1,642 @@
+{
+ "name": "S1_C5_baseline",
+ "a": "release/Kijin_v1-5.exe",
+ "b": "opponents/Homei_v4-7.exe",
+ "tc": "150",
+ "threads": 4,
+ "hash": 256,
+ "b_nnue": null,
+ "tolerance_ms": 100,
+ "max_plies": 600,
+ "games": 60,
+ "wins": 14,
+ "losses": 46,
+ "draws": 0,
+ "score": 0.2333,
+ "elo": -206.7,
+ "elo_ci95": [
+  -336.0,
+  -115.0
+ ],
+ "los": 0.0,
+ "pentanomial": [
+  17,
+  0,
+  12,
+  0,
+  1
+ ],
+ "a_cam": [
+  5,
+  30
+ ],
+ "a_xanh": [
+  9,
+  30
+ ],
+ "timeouts": 0,
+ "illegal": 0,
+ "crashes": 0,
+ "games_detail": [
+  {
+   "result": "B",
+   "reason": "XANH thang (Chieu het)",
+   "plies": 45,
+   "a_is_cam": true,
+   "max_ms": {
+    "A": 137.56420003483072,
+    "B": 137.17219996033236
+   }
+  },
+  {
+   "result": "B",
+   "reason": "CAM thang (Chieu het)",
+   "plies": 98,
+   "a_is_cam": false,
+   "max_ms": {
+    "A": 137.96890003141016,
+    "B": 137.41849997313693
+   }
+  },
+  {
+   "result": "B",
+   "reason": "XANH thang (Chieu het)",
+   "plies": 83,
+   "a_is_cam": true,
+   "max_ms": {
+    "A": 139.74450004752725,
+    "B": 136.79039996350184
+   }
+  },
+  {
+   "result": "B",
+   "reason": "CAM thang (Chieu het)",
+   "plies": 82,
+   "a_is_cam": false,
+   "max_ms": {
+    "A": 138.24439997551963,
+    "B": 136.49909995729104
+   }
+  },
+  {
+   "result": "A",
+   "reason": "CAM thang (Chieu het)",
+   "plies": 92,
+   "a_is_cam": true,
+   "max_ms": {
+    "A": 138.76910001272336,
+    "B": 137.49370002187788
+   }
+  },
+  {
+   "result": "A",
+   "reason": "XANH thang (Chieu het)",
+   "plies": 149,
+   "a_is_cam": false,
+   "max_ms": {
+    "A": 138.1569000077434,
+    "B": 139.5454999874346
+   }
+  },
+  {
+   "result": "B",
+   "reason": "XANH thang (Chieu het)",
+   "plies": 68,
+   "a_is_cam": true,
+   "max_ms": {
+    "A": 138.94699997035787,
+    "B": 136.82999997399747
+   }
+  },
+  {
+   "result": "B",
+   "reason": "CAM thang (Chieu het)",
+   "plies": 133,
+   "a_is_cam": false,
+   "max_ms": {
+    "A": 137.39970000460744,
+    "B": 137.39330001408234
+   }
+  },
+  {
+   "result": "B",
+   "reason": "XANH thang (Chieu het)",
+   "plies": 166,
+   "a_is_cam": true,
+   "max_ms": {
+    "A": 138.1804999546148,
+    "B": 136.76770002348348
+   }
+  },
+  {
+   "result": "B",
+   "reason": "CAM thang (Chieu het)",
+   "plies": 89,
+   "a_is_cam": false,
+   "max_ms": {
+    "A": 138.08900001458824,
+    "B": 136.71260001137853
+   }
+  },
+  {
+   "result": "B",
+   "reason": "XANH thang (Chieu het)",
+   "plies": 140,
+   "a_is_cam": true,
+   "max_ms": {
+    "A": 137.37660000333562,
+    "B": 136.7210000171326
+   }
+  },
+  {
+   "result": "B",
+   "reason": "CAM thang (Chieu het)",
+   "plies": 123,
+   "a_is_cam": false,
+   "max_ms": {
+    "A": 139.42530000349507,
+    "B": 136.6530999657698
+   }
+  },
+  {
+   "result": "B",
+   "reason": "XANH thang (Chieu het)",
+   "plies": 76,
+   "a_is_cam": true,
+   "max_ms": {
+    "A": 137.6111000427045,
+    "B": 136.43940002657473
+   }
+  },
+  {
+   "result": "A",
+   "reason": "XANH thang (Chieu het)",
+   "plies": 76,
+   "a_is_cam": false,
+   "max_ms": {
+    "A": 137.95939995907247,
+    "B": 137.91769999079406
+   }
+  },
+  {
+   "result": "B",
+   "reason": "XANH thang (Chieu het)",
+   "plies": 105,
+   "a_is_cam": true,
+   "max_ms": {
+    "A": 137.59980001486838,
+    "B": 137.06580002326518
+   }
+  },
+  {
+   "result": "B",
+   "reason": "CAM thang (Chieu het)",
+   "plies": 44,
+   "a_is_cam": false,
+   "max_ms": {
+    "A": 138.4043000289239,
+    "B": 137.2191000264138
+   }
+  },
+  {
+   "result": "B",
+   "reason": "XANH thang (Chieu het)",
+   "plies": 72,
+   "a_is_cam": true,
+   "max_ms": {
+    "A": 137.75450002867728,
+    "B": 136.4004000206478
+   }
+  },
+  {
+   "result": "B",
+   "reason": "CAM thang (Chieu het)",
+   "plies": 121,
+   "a_is_cam": false,
+   "max_ms": {
+    "A": 138.0563999991864,
+    "B": 137.78469996759668
+   }
+  },
+  {
+   "result": "A",
+   "reason": "CAM thang (Chieu het)",
+   "plies": 55,
+   "a_is_cam": true,
+   "max_ms": {
+    "A": 137.59410002967343,
+    "B": 137.1610999922268
+   }
+  },
+  {
+   "result": "B",
+   "reason": "CAM thang (Chieu het)",
+   "plies": 65,
+   "a_is_cam": false,
+   "max_ms": {
+    "A": 138.5221999953501,
+    "B": 136.73970004310831
+   }
+  },
+  {
+   "result": "B",
+   "reason": "XANH thang (Chieu het)",
+   "plies": 92,
+   "a_is_cam": true,
+   "max_ms": {
+    "A": 138.54050001828,
+    "B": 136.8893999606371
+   }
+  },
+  {
+   "result": "B",
+   "reason": "CAM thang (Chieu het)",
+   "plies": 121,
+   "a_is_cam": false,
+   "max_ms": {
+    "A": 137.98539998242632,
+    "B": 136.81230001384392
+   }
+  },
+  {
+   "result": "A",
+   "reason": "CAM thang (Chieu het)",
+   "plies": 85,
+   "a_is_cam": true,
+   "max_ms": {
+    "A": 139.2098999931477,
+    "B": 136.85609999811277
+   }
+  },
+  {
+   "result": "B",
+   "reason": "CAM thang (Chieu het)",
+   "plies": 55,
+   "a_is_cam": false,
+   "max_ms": {
+    "A": 140.44940000167117,
+    "B": 136.24750002054498
+   }
+  },
+  {
+   "result": "B",
+   "reason": "XANH thang (Chieu het)",
+   "plies": 118,
+   "a_is_cam": true,
+   "max_ms": {
+    "A": 137.64950004406273,
+    "B": 143.4488999657333
+   }
+  },
+  {
+   "result": "A",
+   "reason": "XANH thang (Chieu het)",
+   "plies": 76,
+   "a_is_cam": false,
+   "max_ms": {
+    "A": 137.76450004661456,
+    "B": 136.70259999344125
+   }
+  },
+  {
+   "result": "B",
+   "reason": "XANH thang (Chieu het)",
+   "plies": 86,
+   "a_is_cam": true,
+   "max_ms": {
+    "A": 137.44810002390295,
+    "B": 136.71220000833273
+   }
+  },
+  {
+   "result": "B",
+   "reason": "CAM thang (Chieu het)",
+   "plies": 41,
+   "a_is_cam": false,
+   "max_ms": {
+    "A": 138.30649998271838,
+    "B": 136.79900002898648
+   }
+  },
+  {
+   "result": "B",
+   "reason": "XANH thang (Chieu het)",
+   "plies": 80,
+   "a_is_cam": true,
+   "max_ms": {
+    "A": 137.89979997090995,
+    "B": 136.66570000350475
+   }
+  },
+  {
+   "result": "B",
+   "reason": "CAM thang (Chieu het)",
+   "plies": 57,
+   "a_is_cam": false,
+   "max_ms": {
+    "A": 137.3680999968201,
+    "B": 136.92459999583662
+   }
+  },
+  {
+   "result": "B",
+   "reason": "XANH thang (Chieu het)",
+   "plies": 106,
+   "a_is_cam": true,
+   "max_ms": {
+    "A": 139.140099985525,
+    "B": 136.62529998691753
+   }
+  },
+  {
+   "result": "A",
+   "reason": "XANH thang (Chieu het)",
+   "plies": 78,
+   "a_is_cam": false,
+   "max_ms": {
+    "A": 138.13410000875592,
+    "B": 136.6231999709271
+   }
+  },
+  {
+   "result": "B",
+   "reason": "XANH thang (Chieu het)",
+   "plies": 70,
+   "a_is_cam": true,
+   "max_ms": {
+    "A": 136.8578000110574,
+    "B": 138.02099996246397
+   }
+  },
+  {
+   "result": "B",
+   "reason": "CAM thang (Chieu het)",
+   "plies": 113,
+   "a_is_cam": false,
+   "max_ms": {
+    "A": 138.03490001009777,
+    "B": 136.5784000372514
+   }
+  },
+  {
+   "result": "B",
+   "reason": "XANH thang (Chieu het)",
+   "plies": 113,
+   "a_is_cam": true,
+   "max_ms": {
+    "A": 138.58389999950305,
+    "B": 136.82320003863424
+   }
+  },
+  {
+   "result": "A",
+   "reason": "XANH thang (Chieu het)",
+   "plies": 137,
+   "a_is_cam": false,
+   "max_ms": {
+    "A": 138.31750000827014,
+    "B": 136.67050004005432
+   }
+  },
+  {
+   "result": "B",
+   "reason": "XANH thang (Chieu het)",
+   "plies": 152,
+   "a_is_cam": true,
+   "max_ms": {
+    "A": 137.98529998166487,
+    "B": 137.35219999216497
+   }
+  },
+  {
+   "result": "B",
+   "reason": "CAM thang (Chieu het)",
+   "plies": 105,
+   "a_is_cam": false,
+   "max_ms": {
+    "A": 138.94580001942813,
+    "B": 136.63870003074408
+   }
+  },
+  {
+   "result": "B",
+   "reason": "XANH thang (Chieu het)",
+   "plies": 62,
+   "a_is_cam": true,
+   "max_ms": {
+    "A": 137.34040001872927,
+    "B": 136.2825999967754
+   }
+  },
+  {
+   "result": "A",
+   "reason": "XANH thang (Chieu het)",
+   "plies": 66,
+   "a_is_cam": false,
+   "max_ms": {
+    "A": 137.92900001863018,
+    "B": 136.6658000042662
+   }
+  },
+  {
+   "result": "A",
+   "reason": "CAM thang (Chieu het)",
+   "plies": 65,
+   "a_is_cam": true,
+   "max_ms": {
+    "A": 138.0250999936834,
+    "B": 136.6271000006236
+   }
+  },
+  {
+   "result": "B",
+   "reason": "CAM thang (Chieu het)",
+   "plies": 77,
+   "a_is_cam": false,
+   "max_ms": {
+    "A": 137.53649999853224,
+    "B": 136.47100003436208
+   }
+  },
+  {
+   "result": "B",
+   "reason": "XANH thang (Chieu het)",
+   "plies": 126,
+   "a_is_cam": true,
+   "max_ms": {
+    "A": 137.49460002873093,
+    "B": 137.33880000654608
+   }
+  },
+  {
+   "result": "B",
+   "reason": "CAM thang (Chieu het)",
+   "plies": 85,
+   "a_is_cam": false,
+   "max_ms": {
+    "A": 143.0568000068888,
+    "B": 137.8493999945931
+   }
+  },
+  {
+   "result": "B",
+   "reason": "XANH thang (Chieu het)",
+   "plies": 97,
+   "a_is_cam": true,
+   "max_ms": {
+    "A": 138.66269995924085,
+    "B": 136.95349998306483
+   }
+  },
+  {
+   "result": "A",
+   "reason": "XANH thang (Chieu het)",
+   "plies": 21,
+   "a_is_cam": false,
+   "max_ms": {
+    "A": 137.39440002245829,
+    "B": 136.92379998974502
+   }
+  },
+  {
+   "result": "B",
+   "reason": "XANH thang (Chieu het)",
+   "plies": 90,
+   "a_is_cam": true,
+   "max_ms": {
+    "A": 137.22079998115078,
+    "B": 136.91150001250207
+   }
+  },
+  {
+   "result": "B",
+   "reason": "CAM thang (Chieu het)",
+   "plies": 67,
+   "a_is_cam": false,
+   "max_ms": {
+    "A": 137.6719999825582,
+    "B": 136.45340001676232
+   }
+  },
+  {
+   "result": "B",
+   "reason": "XANH thang (Chieu het)",
+   "plies": 63,
+   "a_is_cam": true,
+   "max_ms": {
+    "A": 137.85429997369647,
+    "B": 136.75599999260157
+   }
+  },
+  {
+   "result": "A",
+   "reason": "XANH thang (Chieu het)",
+   "plies": 97,
+   "a_is_cam": false,
+   "max_ms": {
+    "A": 137.7535000210628,
+    "B": 136.77260000258684
+   }
+  },
+  {
+   "result": "B",
+   "reason": "XANH thang (Chieu het)",
+   "plies": 48,
+   "a_is_cam": true,
+   "max_ms": {
+    "A": 138.49219999974594,
+    "B": 136.75700000021607
+   }
+  },
+  {
+   "result": "B",
+   "reason": "CAM thang (Chieu het)",
+   "plies": 61,
+   "a_is_cam": false,
+   "max_ms": {
+    "A": 140.1649999897927,
+    "B": 136.62539998767897
+   }
+  },
+  {
+   "result": "B",
+   "reason": "XANH thang (Chieu het)",
+   "plies": 52,
+   "a_is_cam": true,
+   "max_ms": {
+    "A": 137.7591000054963,
+    "B": 136.24939997680485
+   }
+  },
+  {
+   "result": "B",
+   "reason": "CAM thang (Chieu het)",
+   "plies": 103,
+   "a_is_cam": false,
+   "max_ms": {
+    "A": 138.712799991481,
+    "B": 137.71049998467788
+   }
+  },
+  {
+   "result": "B",
+   "reason": "XANH thang (Chieu het)",
+   "plies": 110,
+   "a_is_cam": true,
+   "max_ms": {
+    "A": 137.17960001667961,
+    "B": 137.17830000678077
+   }
+  },
+  {
+   "result": "A",
+   "reason": "XANH thang (Chieu het)",
+   "plies": 64,
+   "a_is_cam": false,
+   "max_ms": {
+    "A": 138.5696000070311,
+    "B": 136.51969999773428
+   }
+  },
+  {
+   "result": "A",
+   "reason": "CAM thang (Chieu het)",
+   "plies": 41,
+   "a_is_cam": true,
+   "max_ms": {
+    "A": 137.3606999986805,
+    "B": 136.8642000015825
+   }
+  },
+  {
+   "result": "B",
+   "reason": "CAM thang (Chieu het)",
+   "plies": 97,
+   "a_is_cam": false,
+   "max_ms": {
+    "A": 138.67009995738044,
+    "B": 136.61609997507185
+   }
+  },
+  {
+   "result": "B",
+   "reason": "XANH thang (Chieu het)",
+   "plies": 118,
+   "a_is_cam": true,
+   "max_ms": {
+    "A": 139.7191999712959,
+    "B": 137.04000000143424
+   }
+  },
+  {
+   "result": "B",
+   "reason": "CAM thang (Chieu het)",
+   "plies": 93,
+   "a_is_cam": false,
+   "max_ms": {
+    "A": 138.26839998364449,
+    "B": 137.0845000492409
+   }
+  }
+ ]
+}

@@ -1,0 +1,3 @@
+x
+perft 4
+quit

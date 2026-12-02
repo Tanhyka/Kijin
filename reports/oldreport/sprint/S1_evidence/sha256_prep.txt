@@ -1,0 +1,3 @@
+﻿A3DBED62FF9A19761B2EC7DFDD69E59C11FA44645B2C0275A6BD9F8F335025F9  E:\all-code\Code1\CLP_engine\Kijin\release\Kijin_v1-5.exe
+87B162B7B16828F0D6CA0CDE779DA1A968B85AD6D96307A59BA01A61E013392C  E:\all-code\Code1\CLP_engine\Kijin\reports\sprint\S1_evidence\src_cf68e29\build-clang\kijin.exe
+BDFCA568657437A3A459B1889195845A36C5F9E88066121873E1E9BEB6A43597  E:\all-code\Code1\CLP_engine\Kijin\reports\sprint\S1_evidence\src_cf68e29\build-msvc\kijin.exe

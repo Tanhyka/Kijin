@@ -1,0 +1,11 @@
+﻿games=60 detail=60 W-L-D=14-46-0 score=0.2333 elo=-206.7 ci95=[-336.0, -115.0] los=0.0
+timeouts=0 illegal=0 crashes=0 pentanomial=[17, 0, 12, 0, 1]
+startup_failure: []
+plies==0: []
+incidents side A (Kijin): []
+incidents side B (Homei): []
+max_ms A=143.1 B=143.4  max(A-allowed)=-6.9 ms
+reasons:
+   34  XANH thang (Chieu het)
+   26  CAM thang (Chieu het)
+G3_VALID (side-B incident games to make up: 0)

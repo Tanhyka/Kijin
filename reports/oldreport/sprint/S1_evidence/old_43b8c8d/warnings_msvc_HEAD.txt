@@ -1,0 +1,4 @@
+main.cpp:295:C4996
+main.cpp:296:C4996
+main.cpp:329:C4996
+search.cpp:436:C4701

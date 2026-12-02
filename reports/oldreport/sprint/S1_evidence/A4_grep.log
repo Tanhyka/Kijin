@@ -1,0 +1,3 @@
+commit 195d990f5777cda24c08f481343ae9cbfdd11e77 2026-11-30T15:54:13+07:00
+cmd: git diff cf68e29..HEAD -- engine tools | grep '^+' | grep -E 'TODO|FIXME|XXX|#if 0'
+grep_exit=1 (1 = no match)

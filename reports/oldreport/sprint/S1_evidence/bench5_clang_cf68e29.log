@@ -1,0 +1,20 @@
+error unknown command
+depth 1 score -1462 nodes 293 ms 1 pv [single 7,4 7,6 XA - 1]
+depth 2 score -1559 nodes 12634 ms 17 pv [single 7,4 7,6 XA - 1] [drop - 8,7 BINH 1 0] [single 8,8 8,7 VUONG - 0]
+depth 3 score -1535 nodes 135349 ms 190 pv [drop - 0,6 KI 3 0] [single 1,6 0,6 TUONG - 3] [drop - 2,6 KI 3 0] [single 1,4 0,5 VUONG - 0] [drop - 1,4 SI 3 0] [single 0,5 1,6 VUONG - 0]
+depth 4 score -1389 nodes 426033 ms 556 pv [drop - 0,6 KI 3 0] [single 1,6 0,6 TUONG - 0] [drop - 2,6 KI 3 0] [single 1,4 0,5 VUONG - 0] [drop - 1,4 SI 1 0] [single 0,5 1,6 VUONG - 0] [single 7,4 7,6 XA - 1]
+depth 5 score -1155 nodes 843031 ms 1120 pv [drop - 0,6 KI 3 0] [single 1,6 0,6 TUONG - 0] [drop - 2,6 KI 3 0] [single 1,4 0,5 VUONG - 0] [drop - 1,4 SI 1 0] [single 0,5 1,6 VUONG - 0] [drop - 2,6 XA 0 0] [single 1,6 1,7 VUONG - 0] [single 2,6 0,6 XA - 1]
+best drop - 0,6 KI 3 0
+depth 1 score 2316 nodes 158 ms 1 pv [single 0,7 1,5 KI - 1]
+depth 2 score 2291 nodes 14727 ms 11 pv [drop - 8,4 TUONG 0 0] [single 7,5 7,6 VUONG - 0] [single 0,7 1,5 KI - 1]
+depth 3 score 2254 nodes 97770 ms 92 pv [single 3,7 4,8 PHUONG - 0] [drop - 5,7 SI 0 0] [drop - 8,4 TUONG 0 0] [single 7,5 7,6 VUONG - 0] [single 0,7 1,5 KI - 1]
+depth 4 score 2068 nodes 293694 ms 288 pv [single 3,7 4,8 PHUONG - 0] [drop - 5,7 SI 0 0] [single 4,8 5,7 PHUONG - 0] [single 6,7 5,7 BINH - 3] [drop - 8,4 TUONG 0 0] [single 7,5 6,6 VUONG - 0] [single 0,7 1,5 KI - 1]
+depth 5 score 2031 nodes 509417 ms 579 pv [drop - 5,6 KI 2 0] [single 7,5 6,6 VUONG - 0] [drop - 7,7 TUONG 0 0] [single 6,6 5,6 VUONG - 0] [single 3,5 4,6 SI - 0] [single 5,6 4,5 VUONG - 0] [single 1,2 2,3 PHUONG - 0] [single 4,5 4,4 VUONG - 0] [single 0,7 1,5 KI - 1]
+best drop - 5,6 KI 2 0
+depth 1 score 16 nodes 283 ms 0 pv [single 1,4 2,5 PHUONG - 0]
+depth 2 score 189 nodes 729 ms 0 pv [single 1,4 2,5 PHUONG - 0] [single 8,4 7,5 VUONG - 0]
+depth 3 score 102 nodes 2376 ms 2 pv [single 1,4 2,5 PHUONG - 0] [single 8,2 7,1 SI - 0] [single 0,8 1,8 XA - 1]
+depth 4 score 261 nodes 4880 ms 4 pv [single 1,4 2,5 PHUONG - 0] [single 8,2 7,1 SI - 0] [single 0,8 1,8 XA - 1] [single 8,4 7,4 VUONG - 0]
+depth 5 score 150 nodes 21057 ms 18 pv [single 1,4 2,3 PHUONG - 0] [rotate 6,8 - BINH - 3] [single 1,1 2,1 LONG - 0] [rotate 6,0 - BINH - 1] [single 0,4 1,5 VUONG - 0]
+best single 1,4 2,3 PHUONG - 0
+bench nodes 1373505 ms 1734 nps 791963

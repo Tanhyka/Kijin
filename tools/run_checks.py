@@ -3,7 +3,7 @@
 Runs every test one after another (no parallel tests; B6/B8 use Threads=4 inside the engine),
 prints a PASS/FAIL table and exits 1 if anything failed.
 
-Usage: py -3.12 -I tools/run_checks.py [--exe build-clang/kijin.exe] [--only f01,b4] [--seed 1]
+Usage: py -3.12 -I tools/run_checks.py [--exe Kijinengine/build/build-clang/kijin.exe] [--only f01,b4] [--seed 1]
        [--positions file.lppn]   (B6/B8 mid-game positions, one LPPN per line; default: randpos)
        [--tools-root DIR]        (tree whose tools/match.py is tested; default: this tree)
 """
@@ -761,12 +761,12 @@ TESTS = [("f01", t_f01), ("f02", t_f02), ("f03", t_f03), ("f04", t_f04), ("f06",
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--exe", default=str(ROOT / "build-clang" / "kijin.exe"))
+    ap.add_argument("--exe", default=str(ROOT / "Kijinengine" / "build" / "build-clang" / "kijin.exe"))
     ap.add_argument("--only", default="")
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--positions", help="mid-game LPPN file for B6/B8")
     ap.add_argument("--tools-root", default=str(ROOT))
-    ap.add_argument("--asan-exe", default=str(ROOT / "build-asan" / "kijin.exe"))
+    ap.add_argument("--asan-exe", default=str(ROOT / "Kijinengine" / "build" / "build-asan" / "kijin.exe"))
     ap.add_argument("--clang-rt", default=r"C:\Program Files\LLVM\lib\clang\23\lib\windows")
     a = ap.parse_args()
     a.exe = str(pathlib.Path(a.exe).resolve())

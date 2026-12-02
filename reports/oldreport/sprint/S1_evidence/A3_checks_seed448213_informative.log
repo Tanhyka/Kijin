@@ -1,0 +1,20 @@
+commit 195d990f5777cda24c08f481343ae9cbfdd11e77 start 2026-11-30T16:03:15+07:00 sample seed 997000, check seed 448213
+load: 4 B2 audit processes running
+randpos positions: 3000
+[R3.1] XAC NHAN: 1500 positions: engine lppn->print mismatches=0, GUI normalize_lppn mismatches=0
+[R4.3] SAI: PAT terminals=0 (GUI confirms 0); dev search on PAT -> []; PAT-in-1 parents found=0, root scores=[] (win = mate score > 30000)
+[R4.6] XAC NHAN: 1 single-move positions, (positionok, GUI result, engine last score, legal move): [('positionok', 'Hoa (Thien Nhat Hoa - lap lai the co 3 lan bat kha khang)', [{'kind': 'cp', 'value': 0, 'perspective': 'root'}], True)]
+[R5.4] SAI: asan exit=1, sanitizer report=True, position+key unchanged after search=False, bench5 x2=['1373505', '1373505']
+[R8.1] XAC NHAN: EVW=101 NAMES=101 rows=299 widths={103} (2+101); probe 'c L/P': res_L(idx 21)=1 res_P(idx 22)=-1 (expect 1/-1)
+SUMMARY {'R3.1': True, 'R4.3': False, 'R4.6': True, 'R5.4': False, 'R8.1': True} 3/5
+exit=0 end 2026-11-30T16:03:21+07:00
+
+== second run 2026-11-30T16:05:07+07:00: R5.4 with the clang release build in the 'asan' slot (the ASan build aborts on UBSan search.cpp:439 = new finding F-14, see asan_probe2.err), R1.5, R7.1, R7.2
+load: 4 B2 audit processes running
+randpos positions: 3000
+[R1.5] XAC NHAN: audit_rules --random 300 --maxply 6 --seed 448213 --cpp: rc=0 ['random 200/300  fails=0  7s', '', 'positions=304 legal_moves=18309 child_checks=1824 cpp_checked=304 cpp_skipped=0 failures=0 time=9s', 'PASS']
+[R5.4] XAC NHAN: asan exit=0, sanitizer report=False, position+key unchanged after search=True, bench5 x2=['1373505', '1373505']
+[R7.1] XAC NHAN: 40 searches movetime 50/150/500/1000 x 5 positions x T1/T4 (limit movetime+30 ms, legal move); violations=[]; max ms per movetime={50: 36, 150: 138, 500: 486, 1000: 988}
+[R7.2] XAC NHAN: 24 searches; violations=[]; T1 xanh own byoyomi 300: 286/330; T1 xanh own byoyomi 300: 285/330; T1 cam own byoyomi 300: 286/330; T1 cam own byoyomi 300: 286/330; T1 xanh 1 s + inc 0.5: 366/1500; T1 xanh 1 s + inc 0.5: 738/1500; T1 cam 1 s + inc 0.5: 540/1500; T1 cam 1 s + inc 0.5: 482/1500; T1 sudden death 2 s: 27/2000; T1 sudden death 2 s: 39/2000; T1 6 s + 0.4 b: 430/6400; T1 6 s + 0.4 b: 1886/6400; T4 xanh own byoyomi 300: 174/330; T4 xanh own byoyomi 300: 286/330; T4 cam own byoyomi 300: 286/330; T4 cam own byoyomi 300: 286/330; T4 xanh 1 s + inc 0.5: 736/1500; T4 xanh 1 s + inc 0.5: 466/1500; T4 cam 1 s + inc 0.5: 737/1500; T4 cam 1 s + inc 0.5: 292/1500; T4 sudden death 2 s: 30/2000; T4 sudden death 2 s: 61/2000; T4 6 s + 0.4 b: 1887/6400; T4 6 s + 0.4 b: 479/6400
+SUMMARY {'R1.5': True, 'R5.4': True, 'R7.1': True, 'R7.2': True} 4/4
+exit=0 end 2026-11-30T16:05:55+07:00

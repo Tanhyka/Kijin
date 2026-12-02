@@ -1,0 +1,6 @@
+x
+perft 1
+perft 2
+perft 3
+perft 4
+quit

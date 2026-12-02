@@ -1,0 +1,14 @@
+commit 195d990f5777cda24c08f481343ae9cbfdd11e77 start 2026-11-30T16:04:45+07:00
+cmd: py -3.12 -I reports/sprint/S1_evidence/A3_pat2.py build-clang/kijin.exe 448213 20000
+candidates=20000 accepted=20000 engine PAT=81
+PAT lppn1 3v05/1P17/3V1L04/9/9/9/9/9/7T21 x -/- -/- 60  GUI confirms  dev search -> ['best single 0,0 0,0 VUONG - 0']
+parent lppn1 3v05/1P17/3V1L04/9/9/9/9/9/7T21 c -/- -/- 59: GUI has a PAT-giving move; engine root score 29999 ['best single 1,1 2,0 PHUONG - 0']
+PAT lppn1 9/9/9/9/9/9/9/1L17/6V21v0 x -/- -/- 60  GUI confirms  dev search -> ['best single 0,0 0,0 VUONG - 0']
+parent lppn1 9/9/9/9/9/9/9/1L17/6V21v0 c -/- -/- 59: GUI has a PAT-giving move; engine root score 29999 ['best single 7,1 7,7 LONG - 0']
+PAT lppn1 8v0/1V07/9/9/6L02/9/3P25/9/7L11 x -/- -/- 60  GUI confirms  dev search -> ['best single 0,0 0,0 VUONG - 0']
+parent lppn1 8v0/1V07/9/9/6L02/9/3P25/9/7L11 c -/- -/- 59: GUI has a PAT-giving move; engine root score 29999 ['best single 4,6 4,8 LONG - 0']
+PAT lppn1 9/9/9/9/9/1P07/8V0/8S1/8v0 x -/- -/- 60  GUI confirms  dev search -> ['best single 0,0 0,0 VUONG - 0']
+PAT lppn1 9/6V12/2L16/9/9/9/T28/S08/v08 x -/- -/- 60  GUI confirms  dev search -> ['best single 0,0 0,0 VUONG - 0']
+RESULT SAI/KHONG DU MAU PAT=81 parents=3
+exit=0 end 2026-11-30T16:04:48+07:00
+-- Evaluator note 2026-11-30T16:04:59+07:00: RESULT line above used threshold sc > 30000 by mistake; VALUE_MATE = 30000 so mate-in-1 = 29999 >= VALUE_MATE_BOUND. All 3 parent scores 29999 = win in 1 ply; 81/81 engine PATs confirmed by GUI (0 DISAGREE). Verdict R4.3: XAC NHAN.

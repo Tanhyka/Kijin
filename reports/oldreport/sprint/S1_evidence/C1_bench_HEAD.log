@@ -1,0 +1,10 @@
+commit 195d990f5777cda24c08f481343ae9cbfdd11e77 start 2026-11-30T15:51:47+07:00
+== clang bench 6
+bench nodes 5850788 ms 8096 nps 722592
+== msvc bench 5
+bench nodes 1373505 ms 2724 nps 504219
+== clang bench 5 x3 (B8a)
+bench nodes 1373505 ms 1787 nps 768262
+bench nodes 1373505 ms 1786 nps 769016
+bench nodes 1373505 ms 1812 nps 757812
+end 2026-11-30T15:52:04+07:00

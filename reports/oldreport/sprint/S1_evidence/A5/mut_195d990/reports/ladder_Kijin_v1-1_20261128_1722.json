@@ -1,0 +1,28 @@
+[
+ {
+  "rung": "v1",
+  "games": 25,
+  "w": 18,
+  "l": 7,
+  "d": 0,
+  "score": 0.72,
+  "elo": 164.1,
+  "los": 0.9861,
+  "passed": true,
+  "timeouts": 9,
+  "name": "ladder_Kijin_v1-1_vs_v1_150_20261128_1702"
+ },
+ {
+  "rung": "v2",
+  "games": 200,
+  "w": 105,
+  "l": 94,
+  "d": 1,
+  "score": 0.5275,
+  "elo": 19.1,
+  "los": 0.7822,
+  "passed": false,
+  "timeouts": 36,
+  "name": "ladder_Kijin_v1-1_vs_v2_150_20261128_1705"
+ }
+]

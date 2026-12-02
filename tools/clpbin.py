@@ -1,4 +1,4 @@
-"""Reader / writer for the clpbin1 training record format (layout: engine/src/binfmt.h).
+"""Reader / writer for the clpbin1 training record format (layout: Kijinengine/engine/src/binfmt.h).
 
     py -3.12 -I tools/clpbin.py unpack file.bin          -> "lppn|score|result|ply|best_move_raw" lines on stdout
     py -3.12 -I tools/clpbin.py count file.bin

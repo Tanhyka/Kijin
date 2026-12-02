@@ -1,0 +1,2 @@
+error unknown command
+perft 4 = 26244 (3.2885 ms, 7980535 nps)

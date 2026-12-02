@@ -1,0 +1,137 @@
+// Kijin - Co Long Phuong engine. GPL-3.0.
+#pragma once
+#include <atomic>
+#include <chrono>
+#include <cstdint>
+#include <functional>
+#include <memory>
+#include <unordered_map>
+#include <vector>
+
+#include "core.h"
+
+namespace kijin {
+
+constexpr int VALUE_MATE = 30000;
+constexpr int VALUE_INF = 32000;
+constexpr int VALUE_MATE_BOUND = VALUE_MATE - 1000;
+constexpr int MAX_PLY = 128;
+
+int evaluate(const Position& pos);  // side-to-move relative
+int piece_value(int t);
+constexpr int EVAL_NW = 101;
+extern int EVW[EVAL_NW];                          // HCE weights (eval.cpp)
+void eval_features(const Position& pos, int* f);  // evaluate(pos) == sum EVW[i] * f[i]
+
+struct Limits {
+    int64_t movetime = -1;
+    int64_t time[2] = {-1, -1};
+    int64_t inc[2] = {0, 0};
+    int64_t period[2] = {0, 0};
+    bool infinite = false;
+    int depth = MAX_PLY - 8;
+    uint64_t nodes = 0;
+};
+
+// Lockless TT entry: key is stored xor-ed with the data word, so torn writes are detected.
+struct TTEntry {
+    std::atomic<uint64_t> keyx{0};
+    std::atomic<uint64_t> data{0};
+};
+struct TTData {
+    Move move;
+    int score;
+    int depth;
+    int bound;  // 1 upper, 2 lower, 3 exact
+};
+
+struct SearchInfo {
+    int depth;
+    int score;
+    uint64_t nodes;
+    int64_t ms;
+    std::vector<Move> pv;
+};
+
+class Engine;
+
+class Worker {
+public:
+    Worker(Engine* e, int id);
+    void prepare(const Position& root);
+    int search(int alpha, int beta, int depth, int ply, bool pv_node);
+    int qsearch(int alpha, int beta, int ply, int qd);
+    Move root_best = MOVE_NONE;
+    std::atomic<uint64_t> nodes{0};
+    int completed_depth = 0;
+    int completed_score = 0;
+    Move completed_move = MOVE_NONE;
+    void iterate(int max_depth, bool main);  // helper threads
+
+private:
+    int occurrences(uint64_t key, int ply) const;
+    int mate1_score(int ply);  // VALUE_MATE - (ply + 1) if a non-repeating mate in one exists, else 0
+    // Static exchange evaluation of a capture (stack values; exact make/unmake, least valuable
+    // attacker first, revealed stack pieces and legality handled by the real board).
+    int see(Move m);
+    int see_rec(int d, int n);
+    void clear_tables();
+    Move mate1_move_ = MOVE_NONE;
+    Engine* eng_;
+    int id_;
+    Position pos_;
+    uint64_t keys_[MAX_PLY + 8];
+    Move killers_[MAX_PLY + 8][2];
+    int32_t history_[2][NSQ + NPT][NSQ];  // butterfly, gravity-bounded to +-HIST_MAX
+    // continuation history: [prev piece index][current piece index], piece index =
+    // (color * NPT + ptype) * NSQ + dst; prev = move at ply-1 / ply-2 (-1 after a null move)
+    static constexpr int PIDX = 2 * NPT * NSQ;
+    std::unique_ptr<int16_t[]> cont_;
+    int16_t caphist_[PIDX][NPT];  // [mover piece index][captured top type]
+    int cidx_[MAX_PLY + 8];
+    friend class Engine;
+};
+
+class Engine {
+public:
+    Engine();
+    ~Engine();
+    void set_hash_mb(int mb);
+    void clear_hash();
+    void set_threads(int n);
+    int64_t move_overhead_ms = 15;
+
+    // Root position and full game repetition counts (key -> occurrences, root included).
+    Position root;
+    std::unordered_map<uint64_t, int> game_counts;
+
+    std::atomic<bool> stop{false};
+    // Clears `stop`; call before each think(). think() itself never clears it, so a stop request
+    // that arrives before the search thread starts is not lost (F-01).
+    void new_search() { stop = false; }
+    Move think(const Limits& lim, const std::function<void(const SearchInfo&)>& on_info, int* score_out = nullptr);
+
+    // shared state used by workers
+    bool tt_probe(uint64_t key, TTData& out) const;
+    void tt_store(uint64_t key, Move m, int score, int depth, int bound, int ply);
+    void check_time();
+    uint64_t total_nodes() const;
+
+    // Root moves allowed for the search (sorted by move) with their -qsearch score; empty = no
+    // restriction. Moves that let the opponent mate at once are removed when an alternative exists.
+    std::vector<std::pair<Move, int>> root_moves;
+    bool root_lookup(Move m, int& score) const;
+
+private:
+    std::vector<Move> extract_pv(Move first);
+    std::unique_ptr<TTEntry[]> tt_;
+    uint64_t tt_mask_ = 0;
+    std::vector<std::unique_ptr<Worker>> workers_;
+    uint64_t node_limit_ = 0;
+    std::chrono::steady_clock::time_point start_;
+    int64_t hard_ms_ = 0;
+    bool time_limited_ = false;
+    friend class Worker;
+};
+
+}  // namespace kijin

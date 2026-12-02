@@ -1,0 +1,3 @@
+main.cpp:295:-Wdeprecated-declarations
+main.cpp:296:-Wdeprecated-declarations
+main.cpp:329:-Wdeprecated-declarations

@@ -166,7 +166,7 @@ def main():
     ap.add_argument("--maxply", type=int, default=240)
     ap.add_argument("--children", type=int, default=6)
     ap.add_argument("--hvh", action="store_true")
-    ap.add_argument("--cpp", help="path to build-ref/clp_core_check.exe for a second referee")
+    ap.add_argument("--cpp", help="path to Kijinengine/build/build-ref/clp_core_check.exe for a second referee")
     a = ap.parse_args()
     k = Kijin(a.kijin)
     au = Audit(k, a.children, random.Random(a.seed))

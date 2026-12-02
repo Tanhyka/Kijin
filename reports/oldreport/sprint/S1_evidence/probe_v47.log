@@ -1,0 +1,10 @@
+﻿id name Homei v4-7
+id author Homei Team
+capability search legal
+capability clocks movetime
+capability search infinite
+capability control stop
+movetime 150         ->     1.5 ms | bestmove id 1 move64 eyJkc3QiOlsxLDddLCJmYWNpbmciOjIsImtpbmQiOiJkcm9wIiwibm90YXRpb24iOiJMK
+movetime 1000        ->     0.1 ms | bestmove id 2 move64 eyJkc3QiOlsxLDNdLCJmYWNpbmciOjIsImtpbmQiOiJkcm9wIiwibm90YXRpb24iOiJMK
+clock 6s+0.4s byo    ->     0.2 ms | bestmove id 3 move64 eyJkc3QiOlsxLDddLCJmYWNpbmciOjIsImtpbmQiOiJkcm9wIiwibm90YXRpb24iOiJMK
+byoyomi only 0.4s    ->     0.2 ms | bestmove id 4 move64 eyJkc3QiOlsxLDZdLCJmYWNpbmciOjIsImtpbmQiOiJkcm9wIiwibm90YXRpb24iOiJQK

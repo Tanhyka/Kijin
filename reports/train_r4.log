@@ -1,0 +1,64 @@
+12:22:44 === train kijin_nn_r4 args={'inputs': ['data/train/g4_train.kjfeat2'], 'val_input': ['data/train/g4_val.kjfeat2'], 'train_range': None, 'residual': 'auto', 'out': 'networks/kijin_nn_r4', 'k': None, 'k_file': 'reports/nnue_k_g4.json', 'batch': 1024, 'lr': 0.0002, 'dropout': 0.7, 'qat': True, 'wd': 0.0, 'gamma': 0.995, 'epochs': 300, 'epoch_size': 262144, 'lambda_start': 1.0, 'lambda_end': 1.0, 'lambda_epochs': 0, 'val_frac': 0.02, 'val_block': 512, 'patience': 12, 'time_limit': 30.0, 'max_steps': 0, 'seed': 20261202, 'max_records': None, 'max_abs_score': 10000, 'no_dedup': False, 'resume': False, 'device': 'cuda', 'report': None} K=832.82
+12:22:52 [kjfeat] data/train/g4_train.kjfeat2: 2465835 records
+12:22:52 [kjfeat] raw=2465835 dup=0 (0.00%) score_filtered=0 kept=2465835 mean_feat=40.0 in 7.9s
+12:22:53 [kjfeat] data/train/g4_val.kjfeat2: 37032 records
+12:22:53 [kjfeat] raw=37032 dup=0 (0.00%) score_filtered=0 kept=37032 mean_feat=40.0 in 0.1s
+12:22:53 residual=True train=2465835 val=37032 (held-out files) device=cuda gpu_mem=277 MiB
+12:22:53 baseline (HCE alone): val@1.0 0.004919 val@1 0.004919 |eval-score| 321.1cp corr 0.8794 corr|s|<300 0.4152
+12:22:56 ep    0 steps     256 lr 2.00e-04 lam 1.000 train 0.003922 val 0.003226 val@1.0 0.003226 val@1 0.003226 |eval-score|  268.6cp corr 0.9092 corr|s|<300 0.4631   1.8s *
+12:22:58 ep    1 steps     512 lr 1.99e-04 lam 1.000 train 0.002844 val 0.002639 val@1.0 0.002639 val@1 0.002639 |eval-score|  234.2cp corr 0.9199 corr|s|<300 0.4982   1.6s *
+12:22:59 ep    2 steps     768 lr 1.98e-04 lam 1.000 train 0.002529 val 0.002436 val@1.0 0.002436 val@1 0.002436 |eval-score|  225.3cp corr 0.9233 corr|s|<300 0.5076   1.6s *
+12:23:01 ep    3 steps    1024 lr 1.97e-04 lam 1.000 train 0.002437 val 0.002379 val@1.0 0.002379 val@1 0.002379 |eval-score|  219.3cp corr 0.9248 corr|s|<300 0.5145   1.6s *
+12:23:03 ep    4 steps    1280 lr 1.96e-04 lam 1.000 train 0.002372 val 0.002321 val@1.0 0.002321 val@1 0.002321 |eval-score|  218.4cp corr 0.9257 corr|s|<300 0.5200   1.6s *
+12:23:04 ep    5 steps    1536 lr 1.95e-04 lam 1.000 train 0.002340 val 0.002263 val@1.0 0.002263 val@1 0.002263 |eval-score|  216.3cp corr 0.9268 corr|s|<300 0.5229   1.6s *
+12:23:06 ep    6 steps    1792 lr 1.94e-04 lam 1.000 train 0.002280 val 0.002246 val@1.0 0.002246 val@1 0.002246 |eval-score|  212.6cp corr 0.9276 corr|s|<300 0.5267   1.7s *
+12:23:08 ep    7 steps    2048 lr 1.93e-04 lam 1.000 train 0.002237 val 0.002230 val@1.0 0.002230 val@1 0.002230 |eval-score|  211.4cp corr 0.9281 corr|s|<300 0.5280   1.7s *
+12:23:09 ep    8 steps    2304 lr 1.92e-04 lam 1.000 train 0.002214 val 0.002167 val@1.0 0.002167 val@1 0.002167 |eval-score|  210.6cp corr 0.9291 corr|s|<300 0.5284   1.7s *
+12:23:11 ep    9 steps    2561 lr 1.91e-04 lam 1.000 train 0.002158 val 0.002141 val@1.0 0.002141 val@1 0.002141 |eval-score|  210.8cp corr 0.9291 corr|s|<300 0.5281   1.7s *
+12:23:13 ep   10 steps    2817 lr 1.90e-04 lam 1.000 train 0.002128 val 0.002164 val@1.0 0.002164 val@1 0.002164 |eval-score|  207.7cp corr 0.9294 corr|s|<300 0.5326   1.7s
+12:23:14 ep   11 steps    3073 lr 1.89e-04 lam 1.000 train 0.002117 val 0.002139 val@1.0 0.002139 val@1 0.002139 |eval-score|  207.0cp corr 0.9299 corr|s|<300 0.5332   1.6s *
+12:23:16 ep   12 steps    3329 lr 1.88e-04 lam 1.000 train 0.002100 val 0.002088 val@1.0 0.002088 val@1 0.002088 |eval-score|  208.4cp corr 0.9305 corr|s|<300 0.5352   1.7s *
+12:23:18 ep   13 steps    3585 lr 1.87e-04 lam 1.000 train 0.002103 val 0.002093 val@1.0 0.002093 val@1 0.002093 |eval-score|  206.9cp corr 0.9308 corr|s|<300 0.5380   1.7s
+12:23:19 ep   14 steps    3841 lr 1.86e-04 lam 1.000 train 0.002088 val 0.002091 val@1.0 0.002091 val@1 0.002091 |eval-score|  205.4cp corr 0.9308 corr|s|<300 0.5376   1.6s
+12:23:21 ep   15 steps    4097 lr 1.86e-04 lam 1.000 train 0.002071 val 0.002074 val@1.0 0.002074 val@1 0.002074 |eval-score|  205.6cp corr 0.9312 corr|s|<300 0.5392   1.7s *
+12:23:23 ep   16 steps    4353 lr 1.85e-04 lam 1.000 train 0.002063 val 0.002070 val@1.0 0.002070 val@1 0.002070 |eval-score|  204.8cp corr 0.9312 corr|s|<300 0.5393   1.7s *
+12:23:25 ep   17 steps    4609 lr 1.84e-04 lam 1.000 train 0.002070 val 0.002071 val@1.0 0.002071 val@1 0.002071 |eval-score|  204.9cp corr 0.9313 corr|s|<300 0.5404   1.6s
+12:23:26 ep   18 steps    4866 lr 1.83e-04 lam 1.000 train 0.002051 val 0.002067 val@1.0 0.002067 val@1 0.002067 |eval-score|  203.4cp corr 0.9316 corr|s|<300 0.5409   1.6s *
+12:23:28 ep   19 steps    5122 lr 1.82e-04 lam 1.000 train 0.001967 val 0.002030 val@1.0 0.002030 val@1 0.002030 |eval-score|  203.6cp corr 0.9319 corr|s|<300 0.5419   1.6s *
+12:23:30 ep   20 steps    5378 lr 1.81e-04 lam 1.000 train 0.001971 val 0.002026 val@1.0 0.002026 val@1 0.002026 |eval-score|  203.4cp corr 0.9321 corr|s|<300 0.5444   1.7s *
+12:23:31 ep   21 steps    5634 lr 1.80e-04 lam 1.000 train 0.001964 val 0.002022 val@1.0 0.002022 val@1 0.002022 |eval-score|  202.4cp corr 0.9324 corr|s|<300 0.5462   1.7s *
+12:23:33 ep   22 steps    5890 lr 1.79e-04 lam 1.000 train 0.001964 val 0.002007 val@1.0 0.002007 val@1 0.002007 |eval-score|  202.6cp corr 0.9325 corr|s|<300 0.5425   1.6s *
+12:23:35 ep   23 steps    6146 lr 1.78e-04 lam 1.000 train 0.001932 val 0.002029 val@1.0 0.002029 val@1 0.002029 |eval-score|  203.2cp corr 0.9322 corr|s|<300 0.5438   1.6s
+12:23:36 ep   24 steps    6402 lr 1.77e-04 lam 1.000 train 0.001954 val 0.002003 val@1.0 0.002003 val@1 0.002003 |eval-score|  202.9cp corr 0.9325 corr|s|<300 0.5423   1.6s *
+12:23:38 ep   25 steps    6658 lr 1.76e-04 lam 1.000 train 0.001950 val 0.001983 val@1.0 0.001983 val@1 0.001983 |eval-score|  202.8cp corr 0.9329 corr|s|<300 0.5444   1.7s *
+12:23:40 ep   26 steps    6914 lr 1.76e-04 lam 1.000 train 0.001928 val 0.002009 val@1.0 0.002009 val@1 0.002009 |eval-score|  201.9cp corr 0.9326 corr|s|<300 0.5462   1.6s
+12:23:41 ep   27 steps    7170 lr 1.75e-04 lam 1.000 train 0.001948 val 0.001970 val@1.0 0.001970 val@1 0.001970 |eval-score|  202.5cp corr 0.9330 corr|s|<300 0.5442   1.6s *
+12:23:43 ep   28 steps    7427 lr 1.74e-04 lam 1.000 train 0.001854 val 0.001982 val@1.0 0.001982 val@1 0.001982 |eval-score|  202.3cp corr 0.9330 corr|s|<300 0.5475   1.7s
+12:23:45 ep   29 steps    7683 lr 1.73e-04 lam 1.000 train 0.001846 val 0.001972 val@1.0 0.001972 val@1 0.001972 |eval-score|  201.8cp corr 0.9331 corr|s|<300 0.5470   1.6s
+12:23:46 ep   30 steps    7939 lr 1.72e-04 lam 1.000 train 0.001842 val 0.001983 val@1.0 0.001983 val@1 0.001983 |eval-score|  201.1cp corr 0.9332 corr|s|<300 0.5480   1.6s
+12:23:48 ep   31 steps    8195 lr 1.71e-04 lam 1.000 train 0.001860 val 0.001963 val@1.0 0.001963 val@1 0.001963 |eval-score|  202.2cp corr 0.9331 corr|s|<300 0.5469   1.6s *
+12:23:50 ep   32 steps    8451 lr 1.70e-04 lam 1.000 train 0.001854 val 0.001965 val@1.0 0.001965 val@1 0.001965 |eval-score|  200.6cp corr 0.9336 corr|s|<300 0.5448   1.7s
+12:23:51 ep   33 steps    8707 lr 1.70e-04 lam 1.000 train 0.001844 val 0.001991 val@1.0 0.001991 val@1 0.001991 |eval-score|  199.5cp corr 0.9333 corr|s|<300 0.5471   1.7s
+12:23:53 ep   34 steps    8963 lr 1.69e-04 lam 1.000 train 0.001843 val 0.001952 val@1.0 0.001952 val@1 0.001952 |eval-score|  199.5cp corr 0.9339 corr|s|<300 0.5486   1.7s *
+12:23:55 ep   35 steps    9219 lr 1.68e-04 lam 1.000 train 0.001867 val 0.001955 val@1.0 0.001955 val@1 0.001955 |eval-score|  201.3cp corr 0.9336 corr|s|<300 0.5484   1.6s
+12:23:56 ep   36 steps    9475 lr 1.67e-04 lam 1.000 train 0.001819 val 0.001964 val@1.0 0.001964 val@1 0.001964 |eval-score|  200.3cp corr 0.9338 corr|s|<300 0.5521   1.7s
+12:23:58 ep   37 steps    9732 lr 1.66e-04 lam 1.000 train 0.001835 val 0.001975 val@1.0 0.001975 val@1 0.001975 |eval-score|  200.1cp corr 0.9334 corr|s|<300 0.5491   1.7s
+12:24:00 ep   38 steps    9988 lr 1.65e-04 lam 1.000 train 0.001751 val 0.001980 val@1.0 0.001980 val@1 0.001980 |eval-score|  199.6cp corr 0.9335 corr|s|<300 0.5491   1.7s
+12:24:01 ep   39 steps   10244 lr 1.64e-04 lam 1.000 train 0.001760 val 0.001952 val@1.0 0.001952 val@1 0.001952 |eval-score|  201.0cp corr 0.9336 corr|s|<300 0.5495   1.6s *
+12:24:03 ep   40 steps   10500 lr 1.64e-04 lam 1.000 train 0.001783 val 0.001944 val@1.0 0.001944 val@1 0.001944 |eval-score|  200.0cp corr 0.9337 corr|s|<300 0.5537   1.7s *
+12:24:05 ep   41 steps   10756 lr 1.63e-04 lam 1.000 train 0.001789 val 0.001955 val@1.0 0.001955 val@1 0.001955 |eval-score|  199.8cp corr 0.9337 corr|s|<300 0.5497   1.6s
+12:24:06 ep   42 steps   11012 lr 1.62e-04 lam 1.000 train 0.001770 val 0.001930 val@1.0 0.001930 val@1 0.001930 |eval-score|  200.1cp corr 0.9340 corr|s|<300 0.5503   1.7s *
+12:24:08 ep   43 steps   11268 lr 1.61e-04 lam 1.000 train 0.001769 val 0.001925 val@1.0 0.001925 val@1 0.001925 |eval-score|  200.9cp corr 0.9340 corr|s|<300 0.5542   1.6s *
+12:24:10 ep   44 steps   11524 lr 1.60e-04 lam 1.000 train 0.001796 val 0.001950 val@1.0 0.001950 val@1 0.001950 |eval-score|  200.5cp corr 0.9338 corr|s|<300 0.5544   1.6s
+12:24:11 ep   45 steps   11780 lr 1.60e-04 lam 1.000 train 0.001770 val 0.001946 val@1.0 0.001946 val@1 0.001946 |eval-score|  200.1cp corr 0.9339 corr|s|<300 0.5548   1.6s
+12:24:13 ep   46 steps   12036 lr 1.59e-04 lam 1.000 train 0.001782 val 0.001938 val@1.0 0.001938 val@1 0.001938 |eval-score|  199.8cp corr 0.9341 corr|s|<300 0.5516   1.7s
+12:24:15 ep   47 steps   12293 lr 1.58e-04 lam 1.000 train 0.001682 val 0.001948 val@1.0 0.001948 val@1 0.001948 |eval-score|  199.3cp corr 0.9340 corr|s|<300 0.5520   1.7s
+12:24:16 ep   48 steps   12549 lr 1.57e-04 lam 1.000 train 0.001700 val 0.001967 val@1.0 0.001967 val@1 0.001967 |eval-score|  199.0cp corr 0.9339 corr|s|<300 0.5536   1.6s
+12:24:18 ep   49 steps   12805 lr 1.56e-04 lam 1.000 train 0.001720 val 0.001931 val@1.0 0.001931 val@1 0.001931 |eval-score|  199.4cp corr 0.9342 corr|s|<300 0.5543   1.7s
+12:24:20 ep   50 steps   13061 lr 1.56e-04 lam 1.000 train 0.001711 val 0.001944 val@1.0 0.001944 val@1 0.001944 |eval-score|  199.9cp corr 0.9339 corr|s|<300 0.5533   1.7s
+12:24:21 ep   51 steps   13317 lr 1.55e-04 lam 1.000 train 0.001709 val 0.001944 val@1.0 0.001944 val@1 0.001944 |eval-score|  199.5cp corr 0.9342 corr|s|<300 0.5525   1.6s
+12:24:23 ep   52 steps   13573 lr 1.54e-04 lam 1.000 train 0.001719 val 0.001944 val@1.0 0.001944 val@1 0.001944 |eval-score|  199.3cp corr 0.9342 corr|s|<300 0.5520   1.7s
+12:24:25 ep   53 steps   13829 lr 1.53e-04 lam 1.000 train 0.001719 val 0.001939 val@1.0 0.001939 val@1 0.001939 |eval-score|  199.7cp corr 0.9342 corr|s|<300 0.5565   1.7s
+12:24:27 ep   54 steps   14085 lr 1.53e-04 lam 1.000 train 0.001733 val 0.001936 val@1.0 0.001936 val@1 0.001936 |eval-score|  198.9cp corr 0.9343 corr|s|<300 0.5553   1.7s
+12:24:28 ep   55 steps   14341 lr 1.52e-04 lam 1.000 train 0.001730 val 0.001930 val@1.0 0.001930 val@1 0.001930 |eval-score|  199.2cp corr 0.9342 corr|s|<300 0.5536   1.6s
+12:24:28 done: patience(12); best val 0.001925 at epoch 43; 1.6 min; best=networks/kijin_nn_r4_best.pt; report=E:\all-code\Code1\CLP_engine\Kijin\reports\nnue_train_kijin_nn_r4.json

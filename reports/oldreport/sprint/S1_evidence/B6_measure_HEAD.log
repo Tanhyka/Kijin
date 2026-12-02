@@ -1,0 +1,221 @@
+commit 195d990f5777cda24c08f481343ae9cbfdd11e77 start 2026-11-30T16:00:04+07:00 exe sha ff7e49dc966ddb62722f65f72bc61814764918f174242b0294c3dff2646c80cb
+load: B2 audit processes running concurrently (2 single-thread)
+cmd: py -3.12 -I reports/sprint/S1_evidence/B6_measure.py /e/all-code/Code1/CLP_engine/Kijin/build-clang/kijin.exe reports/sprint/S1_evidence/B6_positions_727448.lppn
+T1 pos0 r0 movetime150: 107 ms (limit 180) legal=True one=True
+T1 pos0 r0 movetime1000: 914 ms (limit 1030) legal=True one=True
+T1 pos0 r0 clock6+0.4b: 467 ms (limit 500) legal=True one=True
+T1 pos0 r0 byo0.4: 388 ms (limit 430) legal=True one=True
+T1 pos0 r0 inc6+0.1: 160 ms (limit 1630) legal=True one=True
+T1 pos0 r0 stop: 0 ms legal=True
+T1 pos0 r1 movetime150: 141 ms (limit 180) legal=True one=True
+T1 pos0 r1 movetime1000: 595 ms (limit 1030) legal=True one=True
+T1 pos0 r1 clock6+0.4b: 1343 ms (limit 500) legal=True one=True
+VIOL clock6+0.4b T1 pos0 r1: 1343 ms limit 500 legal=True one=True
+T1 pos0 r1 byo0.4: 210 ms (limit 430) legal=True one=True
+T1 pos0 r1 inc6+0.1: 584 ms (limit 1630) legal=True one=True
+T1 pos0 r1 stop: 0 ms legal=True
+T1 pos0 r2 movetime150: 137 ms (limit 180) legal=True one=True
+T1 pos0 r2 movetime1000: 987 ms (limit 1030) legal=True one=True
+T1 pos0 r2 clock6+0.4b: 1886 ms (limit 500) legal=True one=True
+VIOL clock6+0.4b T1 pos0 r2: 1886 ms limit 500 legal=True one=True
+T1 pos0 r2 byo0.4: 270 ms (limit 430) legal=True one=True
+T1 pos0 r2 inc6+0.1: 810 ms (limit 1630) legal=True one=True
+T1 pos0 r2 stop: 0 ms legal=True
+T1 pos0 depth6: max depth 6 legal=True
+T1 pos0 nodes100000: last [42580] cap 110000 legal=True
+T1 pos1 r0 movetime150: 79 ms (limit 180) legal=True one=True
+T1 pos1 r0 movetime1000: 989 ms (limit 1030) legal=True one=True
+T1 pos1 r0 clock6+0.4b: 582 ms (limit 1900) legal=True one=True
+T1 pos1 r0 byo0.4: 387 ms (limit 430) legal=True one=True
+T1 pos1 r0 inc6+0.1: 998 ms (limit 1630) legal=True one=True
+T1 pos1 r0 stop: 0 ms legal=True
+T1 pos1 r1 movetime150: 109 ms (limit 180) legal=True one=True
+T1 pos1 r1 movetime1000: 986 ms (limit 1030) legal=True one=True
+T1 pos1 r1 clock6+0.4b: 1621 ms (limit 1900) legal=True one=True
+T1 pos1 r1 byo0.4: 205 ms (limit 430) legal=True one=True
+T1 pos1 r1 inc6+0.1: 146 ms (limit 1630) legal=True one=True
+T1 pos1 r1 stop: 0 ms legal=True
+T1 pos1 r2 movetime150: 135 ms (limit 180) legal=True one=True
+T1 pos1 r2 movetime1000: 988 ms (limit 1030) legal=True one=True
+T1 pos1 r2 clock6+0.4b: 803 ms (limit 1900) legal=True one=True
+T1 pos1 r2 byo0.4: 277 ms (limit 430) legal=True one=True
+T1 pos1 r2 inc6+0.1: 620 ms (limit 1630) legal=True one=True
+T1 pos1 r2 stop: 0 ms legal=True
+T1 pos1 depth6: max depth 6 legal=True
+T1 pos1 nodes100000: last [74117] cap 110000 legal=True
+T1 pos2 r0 movetime150: 72 ms (limit 180) legal=True one=True
+T1 pos2 r0 movetime1000: 888 ms (limit 1030) legal=True one=True
+T1 pos2 r0 clock6+0.4b: 698 ms (limit 1900) legal=True one=True
+T1 pos2 r0 byo0.4: 386 ms (limit 430) legal=True one=True
+T1 pos2 r0 inc6+0.1: 179 ms (limit 1630) legal=True one=True
+T1 pos2 r0 stop: 0 ms legal=True
+T1 pos2 r1 movetime150: 136 ms (limit 180) legal=True one=True
+T1 pos2 r1 movetime1000: 986 ms (limit 1030) legal=True one=True
+T1 pos2 r1 clock6+0.4b: 1644 ms (limit 1900) legal=True one=True
+T1 pos2 r1 byo0.4: 205 ms (limit 430) legal=True one=True
+T1 pos2 r1 inc6+0.1: 355 ms (limit 1630) legal=True one=True
+T1 pos2 r1 stop: 0 ms legal=True
+T1 pos2 r2 movetime150: 136 ms (limit 180) legal=True one=True
+T1 pos2 r2 movetime1000: 534 ms (limit 1030) legal=True one=True
+T1 pos2 r2 clock6+0.4b: 534 ms (limit 1900) legal=True one=True
+T1 pos2 r2 byo0.4: 382 ms (limit 430) legal=True one=True
+T1 pos2 r2 inc6+0.1: 266 ms (limit 1630) legal=True one=True
+T1 pos2 r2 stop: 0 ms legal=True
+T1 pos2 depth6: max depth 6 legal=True
+T1 pos2 nodes100000: last [38416] cap 110000 legal=True
+T1 pos3 r0 movetime150: 137 ms (limit 180) legal=True one=True
+T1 pos3 r0 movetime1000: 986 ms (limit 1030) legal=True one=True
+T1 pos3 r0 clock6+0.4b: 646 ms (limit 1900) legal=True one=True
+T1 pos3 r0 byo0.4: 200 ms (limit 430) legal=True one=True
+T1 pos3 r0 inc6+0.1: 161 ms (limit 1630) legal=True one=True
+T1 pos3 r0 stop: 0 ms legal=True
+T1 pos3 r1 movetime150: 112 ms (limit 180) legal=True one=True
+T1 pos3 r1 movetime1000: 600 ms (limit 1030) legal=True one=True
+T1 pos3 r1 clock6+0.4b: 1887 ms (limit 1900) legal=True one=True
+T1 pos3 r1 byo0.4: 264 ms (limit 430) legal=True one=True
+T1 pos3 r1 inc6+0.1: 146 ms (limit 1630) legal=True one=True
+T1 pos3 r1 stop: 0 ms legal=True
+T1 pos3 r2 movetime150: 137 ms (limit 180) legal=True one=True
+T1 pos3 r2 movetime1000: 986 ms (limit 1030) legal=True one=True
+T1 pos3 r2 clock6+0.4b: 439 ms (limit 1900) legal=True one=True
+T1 pos3 r2 byo0.4: 295 ms (limit 430) legal=True one=True
+T1 pos3 r2 inc6+0.1: 396 ms (limit 1630) legal=True one=True
+T1 pos3 r2 stop: 0 ms legal=True
+T1 pos3 depth6: max depth 6 legal=True
+T1 pos3 nodes100000: last [38821] cap 110000 legal=True
+T1 pos4 r0 movetime150: 136 ms (limit 180) legal=True one=True
+T1 pos4 r0 movetime1000: 557 ms (limit 1030) legal=True one=True
+T1 pos4 r0 clock6+0.4b: 1622 ms (limit 1900) legal=True one=True
+T1 pos4 r0 byo0.4: 331 ms (limit 430) legal=True one=True
+T1 pos4 r0 inc6+0.1: 491 ms (limit 1630) legal=True one=True
+T1 pos4 r0 stop: 0 ms legal=True
+T1 pos4 r1 movetime150: 136 ms (limit 180) legal=True one=True
+T1 pos4 r1 movetime1000: 524 ms (limit 1030) legal=True one=True
+T1 pos4 r1 clock6+0.4b: 573 ms (limit 1900) legal=True one=True
+T1 pos4 r1 byo0.4: 387 ms (limit 430) legal=True one=True
+T1 pos4 r1 inc6+0.1: 991 ms (limit 1630) legal=True one=True
+T1 pos4 r1 stop: 0 ms legal=True
+T1 pos4 r2 movetime150: 124 ms (limit 180) legal=True one=True
+T1 pos4 r2 movetime1000: 987 ms (limit 1030) legal=True one=True
+T1 pos4 r2 clock6+0.4b: 928 ms (limit 1900) legal=True one=True
+T1 pos4 r2 byo0.4: 274 ms (limit 430) legal=True one=True
+T1 pos4 r2 inc6+0.1: 399 ms (limit 1630) legal=True one=True
+T1 pos4 r2 stop: 0 ms legal=True
+T1 pos4 depth6: max depth 6 legal=True
+T1 pos4 nodes100000: last [67594] cap 110000 legal=True
+T4 pos0 r0 movetime150: 129 ms (limit 180) legal=True one=True
+T4 pos0 r0 movetime1000: 979 ms (limit 1030) legal=True one=True
+T4 pos0 r0 clock6+0.4b: 1726 ms (limit 500) legal=True one=True
+VIOL clock6+0.4b T4 pos0 r0: 1726 ms limit 500 legal=True one=True
+T4 pos0 r0 byo0.4: 206 ms (limit 430) legal=True one=True
+T4 pos0 r0 inc6+0.1: 381 ms (limit 1630) legal=True one=True
+T4 pos0 r0 stop: 0 ms legal=True
+T4 pos0 r1 movetime150: 137 ms (limit 180) legal=True one=True
+T4 pos0 r1 movetime1000: 755 ms (limit 1030) legal=True one=True
+T4 pos0 r1 clock6+0.4b: 1217 ms (limit 500) legal=True one=True
+VIOL clock6+0.4b T4 pos0 r1: 1217 ms limit 500 legal=True one=True
+T4 pos0 r1 byo0.4: 386 ms (limit 430) legal=True one=True
+T4 pos0 r1 inc6+0.1: 446 ms (limit 1630) legal=True one=True
+T4 pos0 r1 stop: 0 ms legal=True
+T4 pos0 r2 movetime150: 126 ms (limit 180) legal=True one=True
+T4 pos0 r2 movetime1000: 988 ms (limit 1030) legal=True one=True
+T4 pos0 r2 clock6+0.4b: 704 ms (limit 500) legal=True one=True
+VIOL clock6+0.4b T4 pos0 r2: 704 ms limit 500 legal=True one=True
+T4 pos0 r2 byo0.4: 342 ms (limit 430) legal=True one=True
+T4 pos0 r2 inc6+0.1: 1000 ms (limit 1630) legal=True one=True
+T4 pos0 r2 stop: 0 ms legal=True
+T4 pos0 depth6: max depth 6 legal=True
+T4 pos0 nodes100000: last [69720] cap 120000 legal=True
+T4 pos1 r0 movetime150: 118 ms (limit 180) legal=True one=True
+T4 pos1 r0 movetime1000: 806 ms (limit 1030) legal=True one=True
+T4 pos1 r0 clock6+0.4b: 1013 ms (limit 1900) legal=True one=True
+T4 pos1 r0 byo0.4: 386 ms (limit 430) legal=True one=True
+T4 pos1 r0 inc6+0.1: 191 ms (limit 1630) legal=True one=True
+T4 pos1 r0 stop: 0 ms legal=True
+T4 pos1 r1 movetime150: 103 ms (limit 180) legal=True one=True
+T4 pos1 r1 movetime1000: 986 ms (limit 1030) legal=True one=True
+T4 pos1 r1 clock6+0.4b: 390 ms (limit 1900) legal=True one=True
+T4 pos1 r1 byo0.4: 331 ms (limit 430) legal=True one=True
+T4 pos1 r1 inc6+0.1: 245 ms (limit 1630) legal=True one=True
+T4 pos1 r1 stop: 0 ms legal=True
+T4 pos1 r2 movetime150: 137 ms (limit 180) legal=True one=True
+T4 pos1 r2 movetime1000: 987 ms (limit 1030) legal=True one=True
+T4 pos1 r2 clock6+0.4b: 506 ms (limit 1900) legal=True one=True
+T4 pos1 r2 byo0.4: 254 ms (limit 430) legal=True one=True
+T4 pos1 r2 inc6+0.1: 1587 ms (limit 1630) legal=True one=True
+T4 pos1 r2 stop: 0 ms legal=True
+T4 pos1 depth6: max depth 6 legal=True
+T4 pos1 nodes100000: last [97510] cap 120000 legal=True
+T4 pos2 r0 movetime150: 136 ms (limit 180) legal=True one=True
+T4 pos2 r0 movetime1000: 989 ms (limit 1030) legal=True one=True
+T4 pos2 r0 clock6+0.4b: 889 ms (limit 1900) legal=True one=True
+T4 pos2 r0 byo0.4: 387 ms (limit 430) legal=True one=True
+T4 pos2 r0 inc6+0.1: 629 ms (limit 1630) legal=True one=True
+T4 pos2 r0 stop: 0 ms legal=True
+T4 pos2 r1 movetime150: 120 ms (limit 180) legal=True one=True
+T4 pos2 r1 movetime1000: 589 ms (limit 1030) legal=True one=True
+T4 pos2 r1 clock6+0.4b: 521 ms (limit 1900) legal=True one=True
+T4 pos2 r1 byo0.4: 213 ms (limit 430) legal=True one=True
+T4 pos2 r1 inc6+0.1: 441 ms (limit 1630) legal=True one=True
+T4 pos2 r1 stop: 0 ms legal=True
+T4 pos2 r2 movetime150: 97 ms (limit 180) legal=True one=True
+T4 pos2 r2 movetime1000: 989 ms (limit 1030) legal=True one=True
+T4 pos2 r2 clock6+0.4b: 1887 ms (limit 1900) legal=True one=True
+T4 pos2 r2 byo0.4: 241 ms (limit 430) legal=True one=True
+T4 pos2 r2 inc6+0.1: 202 ms (limit 1630) legal=True one=True
+T4 pos2 r2 stop: 0 ms legal=True
+T4 pos2 depth6: max depth 6 legal=True
+T4 pos2 nodes100000: last [56669] cap 120000 legal=True
+T4 pos3 r0 movetime150: 136 ms (limit 180) legal=True one=True
+T4 pos3 r0 movetime1000: 987 ms (limit 1030) legal=True one=True
+T4 pos3 r0 clock6+0.4b: 428 ms (limit 1900) legal=True one=True
+T4 pos3 r0 byo0.4: 386 ms (limit 430) legal=True one=True
+T4 pos3 r0 inc6+0.1: 450 ms (limit 1630) legal=True one=True
+T4 pos3 r0 stop: 0 ms legal=True
+T4 pos3 r1 movetime150: 137 ms (limit 180) legal=True one=True
+T4 pos3 r1 movetime1000: 986 ms (limit 1030) legal=True one=True
+T4 pos3 r1 clock6+0.4b: 1631 ms (limit 1900) legal=True one=True
+T4 pos3 r1 byo0.4: 387 ms (limit 430) legal=True one=True
+T4 pos3 r1 inc6+0.1: 382 ms (limit 1630) legal=True one=True
+T4 pos3 r1 stop: 0 ms legal=True
+T4 pos3 r2 movetime150: 87 ms (limit 180) legal=True one=True
+T4 pos3 r2 movetime1000: 914 ms (limit 1030) legal=True one=True
+T4 pos3 r2 clock6+0.4b: 689 ms (limit 1900) legal=True one=True
+T4 pos3 r2 byo0.4: 218 ms (limit 430) legal=True one=True
+T4 pos3 r2 inc6+0.1: 262 ms (limit 1630) legal=True one=True
+T4 pos3 r2 stop: 0 ms legal=True
+T4 pos3 depth6: max depth 6 legal=True
+T4 pos3 nodes100000: last [65178] cap 120000 legal=True
+T4 pos4 r0 movetime150: 136 ms (limit 180) legal=True one=True
+T4 pos4 r0 movetime1000: 687 ms (limit 1030) legal=True one=True
+T4 pos4 r0 clock6+0.4b: 800 ms (limit 1900) legal=True one=True
+T4 pos4 r0 byo0.4: 386 ms (limit 430) legal=True one=True
+T4 pos4 r0 inc6+0.1: 528 ms (limit 1630) legal=True one=True
+T4 pos4 r0 stop: 0 ms legal=True
+T4 pos4 r1 movetime150: 103 ms (limit 180) legal=True one=True
+T4 pos4 r1 movetime1000: 941 ms (limit 1030) legal=True one=True
+T4 pos4 r1 clock6+0.4b: 313 ms (limit 1900) legal=True one=True
+T4 pos4 r1 byo0.4: 387 ms (limit 430) legal=True one=True
+T4 pos4 r1 inc6+0.1: 294 ms (limit 1630) legal=True one=True
+T4 pos4 r1 stop: 0 ms legal=True
+T4 pos4 r2 movetime150: 100 ms (limit 180) legal=True one=True
+T4 pos4 r2 movetime1000: 986 ms (limit 1030) legal=True one=True
+T4 pos4 r2 clock6+0.4b: 541 ms (limit 1900) legal=True one=True
+T4 pos4 r2 byo0.4: 386 ms (limit 430) legal=True one=True
+T4 pos4 r2 inc6+0.1: 209 ms (limit 1630) legal=True one=True
+T4 pos4 r2 stop: 0 ms legal=True
+T4 pos4 depth6: max depth 6 legal=True
+T4 pos4 nodes100000: last [54679] cap 120000 legal=True
+B8d Threads 1: legal=True
+B8d Threads 4: legal=True
+B8d Threads 2: legal=True
+B8d Threads 4: legal=True
+
+checks=204 violations=5
+worst: movetime150=141ms movetime1000=989ms clock6+0.4b=1887ms byo0.4=388ms inc6+0.1=1587ms stop=0ms
+   clock6+0.4b T1 pos0 r1: 1343 ms limit 500 legal=True one=True
+   clock6+0.4b T1 pos0 r2: 1886 ms limit 500 legal=True one=True
+   clock6+0.4b T4 pos0 r0: 1726 ms limit 500 legal=True one=True
+   clock6+0.4b T4 pos0 r1: 1217 ms limit 500 legal=True one=True
+   clock6+0.4b T4 pos0 r2: 704 ms limit 500 legal=True one=True
+exit=0 end 2026-11-30T16:01:51+07:00

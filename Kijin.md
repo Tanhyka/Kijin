@@ -6,16 +6,18 @@
 
 ---
 
-## 1. Mục tiêu & điều kiện chiến thắng (đã chốt)
+## 1. Mục tiêu & điều kiện chiến thắng (người dùng chốt 2026-12-02, `reports/goal_v4-9_prompt.md`)
 
 | Hạng mục | Giá trị |
 | :--- | :--- |
-| Ngưỡng thắng | **≥ 400 / 500 ván thắng** ở **cả 3** mức (≈ hơn Homei +240 Elo) |
-| Mức thời gian | `150 ms/nước` · `6 s + 0.4 s byoyomi` · `1 s/nước` |
-| Cấu hình | Cả hai **4 luồng**, **Hash 256 MB**; Homei `OwnBook=1` + NNUE; Kijin dùng sách riêng |
+| Đối thủ duy nhất | `Homei_v4-9.exe`, `OwnBook=1`, **không NNUE** (xác nhận lại 2026-12-02). Bỏ mục tiêu v4-6 / 80 % / 500 ván và các mốc 1–4 |
+| Trận quyết định | **200 ván mỗi mức**: `150 ms/nước` · `6 s + 0.4 s byoyomi` · `1 s/nước` |
+| Điều kiện thắng | ≥ 1 mức có tỉ lệ **> 60 %** (≥ 121/200, hòa nửa ván) **và** cả 3 mức ≥ 50 % |
+| Trận thử | 40 ván ở 150 ms; > 60 % mới mở rộng lên 3 mức |
+| Cấu hình | Cả hai **4 luồng**, **Hash 256 MB**; Kijin dùng sách riêng (khác Homei); 1 ván một lúc |
 | Khai cuộc | Startpos + thế cân bằng Kijin tự sinh + thế HvH người thật; 2 ván đổi màu mỗi thế |
-| Song song | **1 ván một lúc** |
-| Khung giờ việc nặng | Thứ 2–6, 00:01 → 18:00 (dừng hẳn trước 20:00); không chạy cuối tuần; ≤ 10 luồng + GPU; ≤ 40 GB |
+| Bế tắc | 5 vòng liên tiếp không tăng Elo → dừng, hỏi người dùng |
+| Quyền chạy | Việc nặng chỉ khi người dùng nhắn rõ, trong giới hạn thời gian họ nêu; ≤ 10 luồng + GPU; ≤ 40 GB |
 
 Đã kiểm chứng Homei nhận đồng hồ byoyomi (`tools/probe_engine.py`, 2026-11-28): thế đầu (sách tắt) `movetime 150` → 138 ms, `movetime 1000` → 989 ms, `6 s + 0.4 s` → 536 ms, chỉ byoyomi `0.4 s` → 328 ms.
 
@@ -35,9 +37,9 @@ Kijin xây từ đầu, không dựa vào Homei hay Ryuugin. Đòn bẩy chính 
 **Nguyên tắc vận hành:** không còn lịch tự động (tác vụ `kijin-daily-run` đã tắt). Mọi việc nặng (self-play, bậc thang, SPRT, huấn luyện, trận dài) chỉ chạy khi người dùng yêu cầu trực tiếp. Việc nhẹ (đọc, viết code, build, perft, audit luật) làm được bất cứ lúc nào. Khung giờ `tools/window.py` vẫn là trần an toàn khi chạy việc nặng: thứ 2–6, 00:01–18:00; tối đa 10 luồng + GPU; ≤ 40 GB.
 
 **Vòng lặp mỗi thay đổi (1 thay đổi = 1 lần kiểm định):**
-1. Viết thay đổi trong `engine/`, ghi lý do và kỳ vọng vào `reports/`.
-2. `kijin-build` → `build-clang` (và `build-msvc` khi phát hành).
-3. Thay đổi chạm luật (movegen, make/unmake, hash, lặp, chiếu, thả quân) → `kijin-rules-auditor`: `tools/audit_rules.py --cpp build-ref/clp_core_check.exe` PASS trước khi gate.
+1. Viết thay đổi trong `Kijinengine/engine/`, ghi lý do và kỳ vọng vào `reports/`.
+2. `kijin-build` → `Kijinengine/build/build-clang` (và `build-msvc` khi phát hành).
+3. Thay đổi chạm luật (movegen, make/unmake, hash, lặp, chiếu, thả quân) → `kijin-rules-auditor`: `tools/audit_rules.py --cpp Kijinengine/build/build-ref/clp_core_check.exe` PASS trước khi gate.
 4. `kijin-gate`: SPRT với bản trước, 150 ms, 1 luồng, khai cuộc `data/openings/ladder.txt`. Giữ nếu H1; bỏ nếu H0 và ghi vào `reports/rejected.md`.
 5. Cập nhật `Kijin.md` (bảng phiên bản, hàng đợi), commit cục bộ.
 
@@ -67,6 +69,8 @@ Khi qua mỗi mốc: cập nhật Elo của Kijin vào `CLP_engine_manager/Engin
 | `Kijin_v1-5` | 2026-11-30 | HCE mở rộng 101 đặc trưng (bảng hàng theo loại quân, hướng quân xoay, quân quanh Vương, số loại quân tay), tune elmo loss trên gen0+gen1 (~1 M thế) — gate vs v1-4: **18–6** (24 ván, +191, LOS 0.993). (Đã thử và bỏ: B11 pruning/LMR, B13 correction history/singular.) | clang-cl, bench 5 ≈ 0.77 Mnps | — |
 | `Kijin_v1-6`..`v1-8` | 2026-12-01 | P0-P6 (reports/2026-12-01_pre_nnue_plan.md): sua loi S0, thoi gian (B6 dat), PGO, qsearch TT, IIR, SMP skip, thang gia tri chung, EvalAcc tang dan, clpbin1. Do 150 ms, 4 luong: v1-6 -90/-114/-125, v1-7 -120/-120/-191, v1-8 -84/-35/(chua do) Elo vs v4-6/v4-5/v4-9 (mau 20-100 van, CI +-100) | clang-cl PGO ~0.95 Mnps | - |
 | `Kijin_v1-9` (dfpn, tat mac dinh) | 2026-12-01 | df-pn mate o goc (dfpn.cpp, DfpnPct=0). Gate vs v1-8: 60-59-2; ban kiem chung phong thu 19-34-2 (bo). Xem rejected.md | - | - |
+| `Kijin_v2-0` | 2026-12-02 | NNUE phần dư (eval = HCE + mạng `kijin_nn_r2.nn`, 6736→256×2→32→32→1, AVX2, tăng dần theo MoveDelta) + HCE 122 đặc trưng (an toàn Vương theo tay) + giữ nước thả đe dọa + dùng hết movetime/byoyomi. Gate: r1 vs HCE 15–5, threat_drop 89–65, HCE122 15–5, r2 vs HCE122 15–5. **vs Homei_v4-9 @150 ms 4T: 16–24 (−70)** (v1-8: 9–31) | clang-cl (chưa PGO), ~0.4–0.6 Mnps | `kijin_nn_r2.nn` |
+| `Kijin_v2-1` | 2026-12-02 | Như v2-0, thay mạng bằng `kijin_nn_r3.nn` (train trên gen2a+gen2b+gen2c ≈ 1,94 triệu thế; val −61 % so với HCE). Gate r3 vs r2 15–5 (+191). **vs Homei_v4-9 @150 ms 4T: 18–21–1 (−26)** | clang-cl (chưa PGO) | `kijin_nn_r3.nn` |
 
 ## 4b. Mốc người dùng đặt (2026-11-28)
 Năm mốc phải vượt theo thứ tự: **(1) Homei_v3-2 → (2) Homei_v4-1 → (3) Homei_v4-4 → (4) Homei_v4-6_nnue → (5) Homei_v4-9** (mốc 5 = điều kiện thắng ở mục 1; thêm 2026-11-30). Mỗi mốc vượt bằng cổng ladder (`tools/ladder.py`: > 55 % và LOS ≥ 95 %, hoặc ≥ 80 % sau 60 ván), đo ở 150 ms, 1 luồng. Trạng thái (2026-11-30): **đã qua mốc 1** (`Kijin_v1-4` vs Homei v3-2: 19–6); qua thêm v3-3 và v4 (`Kijin_v1-5`: 29–15); **qua mốc 2 (Homei v4-1) ở 4 luồng** (33–19 ở 150 ms, 15–5 ở 1 s, 20–0 ở byoyomi; ở 1 luồng vẫn thua 9–19, nên từ nay mọi bậc thang đo ở 4 luồng, Hash 256 như điều kiện đích). Qua thêm v4-2 (57–38). Dừng ở v4-3 để điều chỉnh plan; báo cáo `reports/2026-11-30_lo2_G0.md`.

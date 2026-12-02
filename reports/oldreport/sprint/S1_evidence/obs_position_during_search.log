@@ -1,0 +1,4 @@
+commit 195d990f5777cda24c08f481343ae9cbfdd11e77 2026-11-30T16:07:34+07:00
+go infinite -> 'position' -> stop: NO bestmove 5 s after stop (no matching reply within 5s (last: ['inf); quit exit=None after 2.0s
+go infinite -> 'setoption' -> stop: NO bestmove 5 s after stop (no matching reply within 5s (last: ['inf); quit exit=None after 2.0s
+go infinite -> 'newgame' -> stop: NO bestmove 5 s after stop (no matching reply within 5s (last: ['inf); quit exit=None after 2.0s

@@ -1,0 +1,3 @@
+x
+selfcheck 50 1 50
+quit

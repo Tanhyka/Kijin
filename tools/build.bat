@@ -11,6 +11,6 @@ set CXX=cl
 if /I "%TC%"=="clang" set CXX=C:\Program Files\LLVM\bin\clang-cl.exe
 if /I "%TC%"=="asan" set CXX=C:\Program Files\LLVM\bin\clang-cl.exe
 if /I "%TC%"=="asan" set EXTRA=-DKIJIN_SANITIZE=ON
-cmake -S "%ROOT%\engine" -B "%ROOT%\build-%TC%" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER="%CXX%" %EXTRA% >nul || exit /b 1
-cmake --build "%ROOT%\build-%TC%" || exit /b 1
-echo BUILD_OK %ROOT%\build-%TC%\kijin.exe
+cmake -S "%ROOT%\Kijinengine\engine" -B "%ROOT%\Kijinengine\build\build-%TC%" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER="%CXX%" %EXTRA% >nul || exit /b 1
+cmake --build "%ROOT%\Kijinengine\build\build-%TC%" || exit /b 1
+echo BUILD_OK %ROOT%\Kijinengine\build\build-%TC%\kijin.exe

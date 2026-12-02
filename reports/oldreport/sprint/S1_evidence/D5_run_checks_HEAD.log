@@ -1,0 +1,26 @@
+commit 195d990f5777cda24c08f481343ae9cbfdd11e77 start 2026-11-30T15:53:11+07:00
+?? .claude/agents/kijin-evaluator.md
+?? reports/gate_B1B2f_20261130.log
+?? reports/gate_B1B2f_20261130.log.err
+?? reports/gensfen_gen1_20261130.log
+?? reports/sprint/S1_evidence/
+exe sha ff7e49dc966ddb62722f65f72bc61814764918f174242b0294c3dff2646c80cb
+note: B2 audits (2 single-thread processes) running concurrently
+cmd: py -3.12 -I tools/run_checks.py --exe build-clang/kijin.exe --seed 719996 --positions reports/sprint/S1_evidence/B6_positions_727448.lppn
+f01  PASS     0.1s  50/50 stops honoured
+f02  PASS     0.2s  readyok after 0 ms
+f03  PASS     0.0s  ok
+f04  PASS     0.0s  ok
+f06  PASS     0.0s  ok
+f07  PASS     0.0s  3/3 rejected
+f08  PASS     0.5s  startup failures counted
+f09  PASS     1.0s  TimeoutError after 1 s
+f10  PASS     0.0s  per-side faults ok
+b3   PASS     1.6s  mate_nodes=20 mated_children=32
+b4   PASS     0.7s  361086 moves, 7236 key pairs
+b5   PASS   128.9s  10000 LPPN + 10000 state64 + 2000 commands
+b6   FAIL     7.0s  clock T1 pos0: 1886 ms > 500
+b8   PASS    21.1s  bench 1373505, 95 searches
+
+13/14 PASS, 161s total, exe E:\all-code\Code1\CLP_engine\Kijin\build-clang\kijin.exe
+exit=1 wall=161s end 2026-11-30T15:55:52+07:00

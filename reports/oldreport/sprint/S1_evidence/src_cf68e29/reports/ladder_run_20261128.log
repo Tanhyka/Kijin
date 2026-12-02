@@ -1,0 +1,28 @@
+=== rung v1 ===
+[1/200] game 2: A (B timeout 283ms > 150ms, 57 plies, max 139/283 ms)  W1 L0 D0 score 1.0 elo 2400.0 LOS 0.8413
+[2/200] game 1: B (CAM thang (Chieu het), 68 plies, max 143/143 ms)  W1 L1 D0 score 0.5 elo -0.0 LOS 0.5
+[3/200] game 4: A (B timeout 364ms > 150ms, 77 plies, max 139/364 ms)  W2 L1 D0 score 0.6667 elo 120.4 LOS 0.7181
+[4/200] game 3: A (XANH thang (Chieu het), 96 plies, max 145/141 ms)  W3 L1 D0 score 0.75 elo 190.8 LOS 0.8413
+[5/200] game 6: B (XANH thang (Chieu het), 51 plies, max 142/140 ms)  W3 L2 D0 score 0.6 elo 70.4 LOS 0.6726
+[6/200] game 0: A (CAM thang (Chieu het), 108 plies, max 141/150 ms)  W4 L2 D0 score 0.6667 elo 120.4 LOS 0.7929
+[7/200] game 5: A (B timeout 778ms > 150ms, 72 plies, max 146/778 ms)  W5 L2 D0 score 0.7143 elo 159.2 LOS 0.8716
+[8/200] game 8: A (B timeout 290ms > 150ms, 43 plies, max 143/290 ms)  W6 L2 D0 score 0.75 elo 190.8 LOS 0.9214
+[9/200] game 7: B (CAM thang (Chieu het), 76 plies, max 140/145 ms)  W6 L3 D0 score 0.6667 elo 120.4 LOS 0.8413
+[10/200] game 12: A (B timeout 261ms > 150ms, 25 plies, max 138/261 ms)  W7 L3 D0 score 0.7 elo 147.2 LOS 0.897
+[11/200] game 10: A (CAM thang (Chieu het), 53 plies, max 139/225 ms)  W8 L3 D0 score 0.7273 elo 170.4 LOS 0.9342
+[12/200] game 11: A (B timeout 399ms > 150ms, 44 plies, max 136/399 ms)  W9 L3 D0 score 0.75 elo 190.8 LOS 0.9584
+[13/200] game 9: B (CAM thang (Chieu het), 69 plies, max 150/140 ms)  W9 L4 D0 score 0.6923 elo 140.9 LOS 0.9172
+[14/200] game 17: A (B timeout 2020ms > 150ms, 34 plies, max 136/2020 ms)  W10 L4 D0 score 0.7143 elo 159.2 LOS 0.9456
+[15/200] game 15: A (XANH thang (Chieu het), 80 plies, max 137/140 ms)  W11 L4 D0 score 0.7333 elo 175.7 LOS 0.9646
+[16/200] game 13: A (B timeout 1814ms > 150ms, 90 plies, max 147/1814 ms)  W12 L4 D0 score 0.75 elo 190.8 LOS 0.9772
+[17/200] game 16: A (B timeout 583ms > 150ms, 73 plies, max 142/583 ms)  W13 L4 D0 score 0.7647 elo 204.8 LOS 0.9855
+[18/200] game 14: B (XANH thang (Chieu het), 124 plies, max 144/142 ms)  W13 L5 D0 score 0.7222 elo 166.0 LOS 0.9703
+[19/200] game 20: B (XANH thang (Chieu het), 69 plies, max 140/141 ms)  W13 L6 D0 score 0.6842 elo 134.3 LOS 0.9459
+[20/200] game 18: A (B timeout 1037ms > 150ms, 111 plies, max 146/1037 ms)  W14 L6 D0 score 0.7 elo 147.2 LOS 0.9632
+[21/200] game 21: B (CAM thang (Chieu het), 80 plies, max 143/148 ms)  W14 L7 D0 score 0.6667 elo 120.4 LOS 0.9367
+[22/200] game 19: A (B timeout 679ms > 150ms, 96 plies, max 142/679 ms)  W15 L7 D0 score 0.6818 elo 132.4 LOS 0.956
+[23/200] game 22: B (XANH thang (Chieu het), 52 plies, max 141/140 ms)  W15 L8 D0 score 0.6522 elo 109.2 LOS 0.9278
+[24/200] game 23: A (B timeout 276ms > 150ms, 102 plies, max 150/276 ms)  W16 L8 D0 score 0.6667 elo 120.4 LOS 0.9488
+{"name": "ladder_Kijin_v1-0_vs_v1_150_20261128_1653", "a": "release/Kijin_v1-0.exe", "b": "E:\\all-code\\Code1\\CLP_engine\\Kijin\\opponents\\Homei_v1.exe", "tc": "150", "threads": 1, "hash": 64, "b_nnue": null, "tolerance_ms": 100, "max_plies": 600, "games": 24, "wins": 16, "losses": 8, "draws": 0, "score": 0.6667, "elo": 120.4, "elo_ci95": [-15.3, 308.6], "los": 0.9488, "pentanomial": [2, 0, 4, 0, 6], "a_cam": [8, 12], "a_xanh": [8, 12], "timeouts": 12, "illegal": 0, "crashes": 0}
+RESULT {"rung": "v1", "games": 24, "w": 16, "l": 8, "d": 0, "score": 0.6667, "elo": 120.4, "los": 0.9488, "passed": false, "timeouts": 12, "name": "ladder_Kijin_v1-0_vs_v1_150_20261128_1653"}
+ladder log -> E:\all-code\Code1\CLP_engine\Kijin\reports\ladder_Kijin_v1-0_20261128_1655.json

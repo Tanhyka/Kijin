@@ -1,0 +1,16 @@
+Evaluator mutation check for F-05 (Q1), 2026-11-30T16:00:32+07:00. Mutation: core.cpp compute_key 'k ^= Z_side;' -> 'k ^= Z_side ^ 1;' (forces selfcheck FAIL)
+168:    if (stm == XANH) k ^= Z_side ^ 1;
+BUILD_OK E:\all-code\Code1\CLP_engine\Kijin\reports\sprint\S1_evidence\A5\mut_8b55e64\tools\..\build-clang\kijin.exe
+== 8b55e64 (mutated): selfcheck 50 1 50
+error unknown command
+FAIL key after make: drop - 1,0 LONG 2 0 at lppn1 X2K2S2T2V2T2S2K2X2/L28/B2B2B2B2B2B2B2B2B2/9/9/9/b0b0b0b0b0b0b0b0b0/9/x
+exit=0
+168:    if (stm == XANH) k ^= Z_side ^ 1;
+BUILD_OK E:\all-code\Code1\CLP_engine\Kijin\reports\sprint\S1_evidence\A5\mut_195d990\tools\..\build-clang\kijin.exe
+== 195d990 (mutated): selfcheck 50 1 50
+error unknown command
+FAIL key after make: drop - 1,0 LONG 2 0 at lppn1 X2K2S2T2V2T2S2K2X2/L28/B2B2B2B2B2B2B2B2B2/9/9/9/b0b0b0b0b0b0b0b0b0/9/x
+exit=0
+-- rerun capturing the engine exit code (above, exit= was the exit code of 'cut') 2026-11-30T16:00:53+07:00
+8b55e64 mutated: selfcheck printed FAIL, engine exit=0
+195d990 mutated: selfcheck printed FAIL, engine exit=1

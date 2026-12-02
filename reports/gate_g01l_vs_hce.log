@@ -1,0 +1,21 @@
+[1/100] game 0: B (XANH thang (Chieu het), 67 plies, max 142/137 ms)  W0 L1 D0 score 0.0 elo -2400.0 LOS 0.1587
+[2/100] game 1: B (CAM thang (Chieu het), 92 plies, max 137/138 ms)  W0 L2 D0 score 0.0 elo -2400.0 LOS 0.0786
+[3/100] game 2: B (XANH thang (Chieu het), 62 plies, max 136/137 ms)  W0 L3 D0 score 0.0 elo -2400.0 LOS 0.0416
+[4/100] game 3: B (CAM thang (Chieu het), 63 plies, max 137/137 ms)  W0 L4 D0 score 0.0 elo -2400.0 LOS 0.0228
+[5/100] game 4: A (CAM thang (Chieu het), 75 plies, max 137/136 ms)  W1 L4 D0 score 0.2 elo -240.8 LOS 0.0899
+[6/100] game 5: B (CAM thang (Chieu het), 123 plies, max 137/137 ms)  W1 L5 D0 score 0.1667 elo -279.6 LOS 0.0512
+[7/100] game 6: B (XANH thang (Chieu het), 115 plies, max 139/162 ms)  W1 L6 D0 score 0.1429 elo -311.3 LOS 0.0294
+[8/100] game 7: B (CAM thang (Chieu het), 38 plies, max 154/162 ms)  W1 L7 D0 score 0.125 elo -338.0 LOS 0.0169
+[9/100] game 8: B (XANH thang (Chieu het), 86 plies, max 153/137 ms)  W1 L8 D0 score 0.1111 elo -361.2 LOS 0.0098
+[10/100] game 9: B (CAM thang (Chieu het), 55 plies, max 136/136 ms)  W1 L9 D0 score 0.1 elo -381.7 LOS 0.0057
+[11/100] game 10: B (XANH thang (Chieu het), 38 plies, max 136/156 ms)  W1 L10 D0 score 0.0909 elo -400.0 LOS 0.0033
+[12/100] game 11: B (CAM thang (Chieu het), 77 plies, max 137/136 ms)  W1 L11 D0 score 0.0833 elo -416.6 LOS 0.0019
+[13/100] game 12: B (XANH thang (Chieu het), 60 plies, max 145/140 ms)  W1 L12 D0 score 0.0769 elo -431.7 LOS 0.0011
+[14/100] game 13: B (CAM thang (Chieu het), 45 plies, max 144/140 ms)  W1 L13 D0 score 0.0714 elo -445.6 LOS 0.0007
+[15/100] game 14: B (XANH thang (Chieu het), 118 plies, max 163/165 ms)  W1 L14 D0 score 0.0667 elo -458.5 LOS 0.0004
+[16/100] game 15: B (CAM thang (Chieu het), 93 plies, max 137/137 ms)  W1 L15 D0 score 0.0625 elo -470.4 LOS 0.0002
+[17/100] game 16: B (XANH thang (Chieu het), 42 plies, max 136/136 ms)  W1 L16 D0 score 0.0588 elo -481.6 LOS 0.0001
+[18/100] game 17: B (CAM thang (Chieu het), 63 plies, max 136/137 ms)  W1 L17 D0 score 0.0556 elo -492.2 LOS 0.0001
+[19/100] game 18: B (XANH thang (Chieu het), 68 plies, max 156/141 ms)  W1 L18 D0 score 0.0526 elo -502.1 LOS 0.0
+[20/100] game 19: B (CAM thang (Chieu het), 65 plies, max 138/136 ms)  W1 L19 D0 score 0.05 elo -511.5 LOS 0.0
+{"name": "gate_g01l_vs_hce", "a": "release/dev_g01l/Kijin.exe", "b": "release/dev_nnoff/Kijin.exe", "tc": "150", "threads": 1, "hash": 64, "b_nnue": null, "tolerance_ms": 100, "max_plies": 600, "games": 20, "wins": 1, "losses": 19, "draws": 0, "score": 0.05, "elo": -511.5, "elo_ci95": [-2400.0, -307.5], "los": 0.0, "pentanomial": [9, 0, 1, 0, 0], "a_cam": [1, 10], "a_xanh": [0, 10], "timeouts": 0, "illegal": 0, "crashes": 0, "startup_failures": 0, "faults": {"A": {"timeout": 0, "crash": 0, "illegal": 0, "no_move": 0}, "B": {"timeout": 0, "crash": 0, "illegal": 0, "no_move": 0}}}

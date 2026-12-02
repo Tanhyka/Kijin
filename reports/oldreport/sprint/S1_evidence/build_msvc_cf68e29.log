@@ -1,0 +1,14 @@
+'vswhere.exe' is not recognized as an internal or external command,
+operable program or batch file.
+[1/7] Building CXX object CMakeFiles\kijin.dir\src\json.cpp.obj
+[2/7] Building CXX object CMakeFiles\kijin.dir\src\core.cpp.obj
+[3/7] Building CXX object CMakeFiles\kijin.dir\src\eval.cpp.obj
+[4/7] Building CXX object CMakeFiles\kijin.dir\src\search.cpp.obj
+E:\all-code\Code1\CLP_engine\Kijin\reports\sprint\S1_evidence\src_cf68e29\engine\src\search.cpp(436) : warning C4701: potentially uninitialized local variable 's' used
+[5/7] Building CXX object CMakeFiles\kijin.dir\src\protocol.cpp.obj
+[6/7] Building CXX object CMakeFiles\kijin.dir\src\main.cpp.obj
+E:\all-code\Code1\CLP_engine\Kijin\reports\sprint\S1_evidence\src_cf68e29\engine\src\main.cpp(284): warning C4996: 'fopen': This function or variable may be unsafe. Consider using fopen_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+E:\all-code\Code1\CLP_engine\Kijin\reports\sprint\S1_evidence\src_cf68e29\engine\src\main.cpp(285): warning C4996: 'fopen': This function or variable may be unsafe. Consider using fopen_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+E:\all-code\Code1\CLP_engine\Kijin\reports\sprint\S1_evidence\src_cf68e29\engine\src\main.cpp(318): warning C4996: 'fopen': This function or variable may be unsafe. Consider using fopen_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+[7/7] Linking CXX executable kijin.exe
+BUILD_OK E:\all-code\Code1\CLP_engine\Kijin\reports\sprint\S1_evidence\src_cf68e29\tools\..\build-msvc\kijin.exe

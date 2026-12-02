@@ -1,0 +1,50 @@
+commit 195d990f5777cda24c08f481343ae9cbfdd11e77 start 2026-11-30T16:10:06+07:00 seeds 240433..240435 (secrets base)
+== build-clang/kijin.exe: selfcheck 2000 240433 200
+error unknown command
+OK nodes=2000 games=18 mate1: checked=2000 check_children=4439 mated_children=0 mate_nodes=0 mismatches=0 keys_checked=378643
+exit=0
+== build-clang/kijin.exe: mate1check 2000 240433 200
+error unknown command
+OK nodes=2000 games=18 mate1: checked=2000 check_children=4439 mated_children=0 mate_nodes=0 mismatches=0 keys_checked=0
+exit=0
+== build-clang/kijin.exe: selfcheck 2000 240434 200
+error unknown command
+OK nodes=2000 games=19 mate1: checked=2000 check_children=3674 mated_children=5 mate_nodes=4 mismatches=0 keys_checked=339521
+exit=0
+== build-clang/kijin.exe: mate1check 2000 240434 200
+error unknown command
+OK nodes=2000 games=19 mate1: checked=2000 check_children=3674 mated_children=5 mate_nodes=4 mismatches=0 keys_checked=0
+exit=0
+== build-clang/kijin.exe: selfcheck 2000 240435 200
+error unknown command
+OK nodes=2000 games=18 mate1: checked=2000 check_children=3730 mated_children=4 mate_nodes=4 mismatches=0 keys_checked=387054
+exit=0
+== build-clang/kijin.exe: mate1check 2000 240435 200
+error unknown command
+OK nodes=2000 games=18 mate1: checked=2000 check_children=3730 mated_children=4 mate_nodes=4 mismatches=0 keys_checked=0
+exit=0
+== build-msvc/kijin.exe: selfcheck 2000 240433 200
+error unknown command
+OK nodes=2000 games=18 mate1: checked=2000 check_children=4439 mated_children=0 mate_nodes=0 mismatches=0 keys_checked=378643
+exit=0
+== build-msvc/kijin.exe: mate1check 2000 240433 200
+error unknown command
+OK nodes=2000 games=18 mate1: checked=2000 check_children=4439 mated_children=0 mate_nodes=0 mismatches=0 keys_checked=0
+exit=0
+== build-msvc/kijin.exe: selfcheck 2000 240434 200
+error unknown command
+OK nodes=2000 games=19 mate1: checked=2000 check_children=3674 mated_children=5 mate_nodes=4 mismatches=0 keys_checked=339521
+exit=0
+== build-msvc/kijin.exe: mate1check 2000 240434 200
+error unknown command
+OK nodes=2000 games=19 mate1: checked=2000 check_children=3674 mated_children=5 mate_nodes=4 mismatches=0 keys_checked=0
+exit=0
+== build-msvc/kijin.exe: selfcheck 2000 240435 200
+error unknown command
+OK nodes=2000 games=18 mate1: checked=2000 check_children=3730 mated_children=4 mate_nodes=4 mismatches=0 keys_checked=387054
+exit=0
+== build-msvc/kijin.exe: mate1check 2000 240435 200
+error unknown command
+OK nodes=2000 games=18 mate1: checked=2000 check_children=3730 mated_children=4 mate_nodes=4 mismatches=0 keys_checked=0
+exit=0
+end 2026-11-30T16:10:11+07:00

@@ -1,0 +1,41 @@
+[
+ {
+  "rung": "v3-2",
+  "games": 25,
+  "w": 19,
+  "l": 6,
+  "d": 0,
+  "score": 0.76,
+  "elo": 200.2,
+  "los": 0.9953,
+  "passed": true,
+  "timeouts": 3,
+  "name": "ladder_Kijin_v1-4_vs_v3-2_150_20261130_0820"
+ },
+ {
+  "rung": "v3-3",
+  "games": 24,
+  "w": 19,
+  "l": 4,
+  "d": 1,
+  "score": 0.8125,
+  "elo": 254.7,
+  "los": 0.9991,
+  "passed": true,
+  "timeouts": 3,
+  "name": "ladder_Kijin_v1-4_vs_v3-3_150_20261130_0823"
+ },
+ {
+  "rung": "v4",
+  "games": 81,
+  "w": 33,
+  "l": 48,
+  "d": 0,
+  "score": 0.4074,
+  "elo": -65.1,
+  "los": 0.0478,
+  "passed": false,
+  "timeouts": 2,
+  "name": "ladder_Kijin_v1-4_vs_v4_150_20261130_0825"
+ }
+]

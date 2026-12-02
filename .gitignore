@@ -25,7 +25,7 @@ release/
 games/
 opponents/
 external/
-reports/.clone.log
+reports/oldreport/.clone.log
 
 # python
 __pycache__/

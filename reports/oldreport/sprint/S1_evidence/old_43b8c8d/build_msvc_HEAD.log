@@ -1,0 +1,16 @@
+commit 43b8c8de038009c7506c55a69e8ed13bfa8dba54 start 2026-11-30T15:49:44+07:00
+'vswhere.exe' is not recognized as an internal or external command,
+operable program or batch file.
+[1/7] Building CXX object CMakeFiles\kijin.dir\src\json.cpp.obj
+[2/7] Building CXX object CMakeFiles\kijin.dir\src\core.cpp.obj
+[3/7] Building CXX object CMakeFiles\kijin.dir\src\eval.cpp.obj
+[4/7] Building CXX object CMakeFiles\kijin.dir\src\search.cpp.obj
+E:\all-code\Code1\CLP_engine\Kijin\engine\src\search.cpp(436) : warning C4701: potentially uninitialized local variable 's' used
+[5/7] Building CXX object CMakeFiles\kijin.dir\src\protocol.cpp.obj
+[6/7] Building CXX object CMakeFiles\kijin.dir\src\main.cpp.obj
+E:\all-code\Code1\CLP_engine\Kijin\engine\src\main.cpp(295): warning C4996: 'fopen': This function or variable may be unsafe. Consider using fopen_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+E:\all-code\Code1\CLP_engine\Kijin\engine\src\main.cpp(296): warning C4996: 'fopen': This function or variable may be unsafe. Consider using fopen_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+E:\all-code\Code1\CLP_engine\Kijin\engine\src\main.cpp(329): warning C4996: 'fopen': This function or variable may be unsafe. Consider using fopen_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+[7/7] Linking CXX executable kijin.exe
+BUILD_OK E:\all-code\Code1\CLP_engine\Kijin\tools\..\build-msvc\kijin.exe
+exit=0 end 2026-11-30T15:49:51+07:00

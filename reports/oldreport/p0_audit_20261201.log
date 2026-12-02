@@ -1,0 +1,21 @@
+mate positions: 4 checked
+random 200/1000  fails=0  15s
+random 400/1000  fails=0  29s
+random 600/1000  fails=0  44s
+random 800/1000  fails=0  57s
+random 1000/1000  fails=0  70s
+hvh 20 games 1530 plies  fails=0  309s
+hvh 40 games 3234 plies  fails=0  583s
+hvh 60 games 4564 plies  fails=0  779s
+hvh 80 games 6139 plies  fails=0  1028s
+hvh 100 games 7610 plies  fails=0  1283s
+hvh 120 games 9212 plies  fails=0  1562s
+hvh 140 games 10402 plies  fails=0  1743s
+hvh 160 games 11950 plies  fails=0  1987s
+hvh 180 games 13805 plies  fails=0  2286s
+hvh 200 games 15167 plies  fails=0  2494s
+hvh 220 games 16534 plies  fails=0  2708s
+hvh: 238 games, 17784 plies
+
+positions=18788 legal_moves=6798579 child_checks=125200 cpp_checked=18788 cpp_skipped=0 failures=0 time=2910s
+PASS

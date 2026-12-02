@@ -1,0 +1,62 @@
+{
+ "name": "S1_probe_v47",
+ "a": "release/Kijin_v1-5.exe",
+ "b": "opponents/Homei_v4-7.exe",
+ "tc": "150",
+ "threads": 4,
+ "hash": 256,
+ "b_nnue": null,
+ "tolerance_ms": 100,
+ "max_plies": 600,
+ "games": 2,
+ "wins": 1,
+ "losses": 1,
+ "draws": 0,
+ "score": 0.5,
+ "elo": -0.0,
+ "elo_ci95": [
+  -2400.0,
+  2400.0
+ ],
+ "los": 0.5,
+ "pentanomial": [
+  0,
+  0,
+  1,
+  0,
+  0
+ ],
+ "a_cam": [
+  0,
+  1
+ ],
+ "a_xanh": [
+  1,
+  1
+ ],
+ "timeouts": 0,
+ "illegal": 0,
+ "crashes": 0,
+ "games_detail": [
+  {
+   "result": "B",
+   "reason": "XANH thang (Chieu het)",
+   "plies": 72,
+   "a_is_cam": true,
+   "max_ms": {
+    "A": 137.4428999843076,
+    "B": 136.14840002264827
+   }
+  },
+  {
+   "result": "A",
+   "reason": "XANH thang (Chieu het)",
+   "plies": 48,
+   "a_is_cam": false,
+   "max_ms": {
+    "A": 138.55420000618324,
+    "B": 136.63119997363538
+   }
+  }
+ ]
+}

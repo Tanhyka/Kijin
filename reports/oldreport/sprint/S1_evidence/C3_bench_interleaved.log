@@ -1,0 +1,47 @@
+commit 195d990f5777cda24c08f481343ae9cbfdd11e77 start 2026-11-30T15:51:19+07:00
+?? .claude/agents/kijin-evaluator.md
+?? reports/gate_B1B2f_20261130.log
+?? reports/gate_B1B2f_20261130.log.err
+?? reports/gensfen_gen1_20261130.log
+?? reports/sprint/S1_evidence/
+B=reports/sprint/S1_evidence/src_cf68e29/build-clang/kijin.exe sha 87b162b7b16828f0d6ca0cde779da1a968b85ad6d96307a59ba01a61e013392c
+H=build-clang/kijin.exe sha ff7e49dc966ddb62722f65f72bc61814764918f174242b0294c3dff2646c80cb
+CPU load before:
+7
+
+Name                CPU
+----                ---
+nvcontainer 1801.703125
+python       1334.03125
+python      1331.203125
+python      1328.015625
+python       1327.96875
+claude      1091.078125
+
+
+
+== B run 1: reports/sprint/S1_evidence/src_cf68e29/build-clang/kijin.exe < cmd_bench5.txt
+depth 5 score 150 nodes 21057 ms 18 pv [single 1,4 2,3 PHUONG - 0] [rotate 6,8 - BINH - 3] [single 1,1 2,1 LONG - 0] [rotate 6,0 - BINH - 1] [single 0,4 1,5 VUONG - 0]
+best single 1,4 2,3 PHUONG - 0
+bench nodes 1373505 ms 1806 nps 760182
+== H run 1: build-clang/kijin.exe < cmd_bench5.txt
+depth 5 score 150 nodes 21057 ms 18 pv [single 1,4 2,3 PHUONG - 0] [rotate 6,8 - BINH - 3] [single 1,1 2,1 LONG - 0] [rotate 6,0 - BINH - 1] [single 0,4 1,5 VUONG - 0]
+best single 1,4 2,3 PHUONG - 0
+bench nodes 1373505 ms 1794 nps 765520
+== B run 2: reports/sprint/S1_evidence/src_cf68e29/build-clang/kijin.exe < cmd_bench5.txt
+depth 5 score 150 nodes 21057 ms 20 pv [single 1,4 2,3 PHUONG - 0] [rotate 6,8 - BINH - 3] [single 1,1 2,1 LONG - 0] [rotate 6,0 - BINH - 1] [single 0,4 1,5 VUONG - 0]
+best single 1,4 2,3 PHUONG - 0
+bench nodes 1373505 ms 1800 nps 762669
+== H run 2: build-clang/kijin.exe < cmd_bench5.txt
+depth 5 score 150 nodes 21057 ms 18 pv [single 1,4 2,3 PHUONG - 0] [rotate 6,8 - BINH - 3] [single 1,1 2,1 LONG - 0] [rotate 6,0 - BINH - 1] [single 0,4 1,5 VUONG - 0]
+best single 1,4 2,3 PHUONG - 0
+bench nodes 1373505 ms 1796 nps 764544
+== B run 3: reports/sprint/S1_evidence/src_cf68e29/build-clang/kijin.exe < cmd_bench5.txt
+depth 5 score 150 nodes 21057 ms 18 pv [single 1,4 2,3 PHUONG - 0] [rotate 6,8 - BINH - 3] [single 1,1 2,1 LONG - 0] [rotate 6,0 - BINH - 1] [single 0,4 1,5 VUONG - 0]
+best single 1,4 2,3 PHUONG - 0
+bench nodes 1373505 ms 1792 nps 766399
+== H run 3: build-clang/kijin.exe < cmd_bench5.txt
+depth 5 score 150 nodes 21057 ms 18 pv [single 1,4 2,3 PHUONG - 0] [rotate 6,8 - BINH - 3] [single 1,1 2,1 LONG - 0] [rotate 6,0 - BINH - 1] [single 0,4 1,5 VUONG - 0]
+best single 1,4 2,3 PHUONG - 0
+bench nodes 1373505 ms 1747 nps 785960
+end 2026-11-30T15:51:33+07:00

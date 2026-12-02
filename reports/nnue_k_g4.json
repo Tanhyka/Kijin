@@ -1,0 +1,27 @@
+{
+  "K": 832.8152211818191,
+  "K_mle": 850.463057845401,
+  "bucket": 16,
+  "range": 2000,
+  "records": 2465835,
+  "used": 2350029,
+  "buckets": 251,
+  "draw_rate": 0.0016424456624226681,
+  "mean_abs_score": 561.4165619354093,
+  "dataset": {
+    "files": [
+      "data/train/g4_train.kjfeat2"
+    ],
+    "version": 2,
+    "raw_records": 2465835,
+    "duplicates": 0,
+    "dup_pct": 0.0,
+    "score_filtered": 0,
+    "records": 2465835,
+    "features": 98633400,
+    "mean_features": 40.0,
+    "them_verified": true,
+    "load_sec": 8.0
+  },
+  "date": "2026-12-02 12:22"
+}

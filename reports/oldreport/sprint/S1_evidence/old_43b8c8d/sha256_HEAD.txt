@@ -1,0 +1,2 @@
+5b4ee242f063c729ff8a5d8b5bc9b6b0c35cb69a5a25658d02c6cd847b63e96a *build-clang/kijin.exe
+8fc44e912a6411a90e2a52d2c6cb1136c7fb8fabc21beb18ef1036645b818c56 *build-msvc/kijin.exe

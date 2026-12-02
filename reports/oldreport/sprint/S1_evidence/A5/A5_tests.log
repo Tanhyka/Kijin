@@ -1,0 +1,51 @@
+HEAD 195d990f5777cda24c08f481343ae9cbfdd11e77 start 2026-11-30T15:56:47+07:00; test code = tools/run_checks.py of HEAD
+== f02 fix 9e75813 parent 9032949: cmd run_checks.py --only f02 --exe A5/src_9032949/build-clang/kijin.exe
+parent: f02  FAIL     3.3s  no matching reply within 1s (last: ['info id 1 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjEsImR', 'info id 1 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjEsImR', 'info id 1 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjEsImR'])
+HEAD:   f02  PASS     0.2s  readyok after 0 ms
+== f03 fix 4548d3c parent 9e75813: cmd run_checks.py --only f03 --exe A5/src_9e75813/build-clang/kijin.exe
+parent: f03  FAIL     0.1s  exit code 3221226505
+HEAD:   f03  PASS     0.0s  ok
+== f04 fix 8b55e64 parent 4548d3c: cmd run_checks.py --only f04 --exe A5/src_4548d3c/build-clang/kijin.exe
+parent: f04  FAIL     0.0s  exit code 3221225620
+HEAD:   f04  PASS     0.0s  ok
+== f06 fix a08cdea parent 54dfaaf: cmd run_checks.py --only f06 --exe A5/src_54dfaaf/build-clang/kijin.exe
+parent: f06  FAIL     0.1s  position after rejected LPPN: ['lppn1 9/9/9/9/9/9/9/9/9 c -/- -/- 0']
+HEAD:   f06  PASS     0.0s  ok
+== f07 fix 0d3a878 parent 0220a41: cmd run_checks.py --only f07 --exe A5/src_0220a41/build-clang/kijin.exe
+parent: f07  FAIL     0.1s  king in stack: accepted (positionok ply 0)
+HEAD:   f07  PASS     0.0s  3/3 rejected
+== f08 fix a7c87b7 parent a08cdea (tools): cmd run_checks.py --only f08 --exe build-clang/kijin.exe --tools-root A5/src_a08cdea
+parent: f08  FAIL     0.0s  match.py exit 2: ["C:\\Users\\Turtleplayshogi\\AppData\\Local\\Programs\\Python\\Python312\\python.exe: can't open file 'E:\\\\all-code\\\\Code1\\\\CLP_engine\\\\Kijin\\\\reports\\\\sprint\\\\S1_evidence\\\\A5\\\\src_a08cdea\\\\re
+HEAD:   f08  PASS     0.6s  startup failures counted
+== f09 fix 9266632 parent 0d3a878 (tools): cmd run_checks.py --only f09 --exe build-clang/kijin.exe --tools-root A5/src_0d3a878
+parent: f09  FAIL     4.0s  until() still blocked after 4 s with a 1 s timeout
+HEAD:   f09  PASS     1.0s  TimeoutError after 1 s
+== f10 fix 89bee4f parent 9266632 (tools): cmd run_checks.py --only f10 --exe build-clang/kijin.exe --tools-root A5/src_9266632
+parent: f10  FAIL     0.0s  faults = None
+HEAD:   f10  PASS     0.0s  per-side faults ok
+== f01 fix 54dfaaf parent 02447a9 (non-deterministic: 20 runs each)
+parent run 1: f01  FAIL     5.0s  no matching reply within 3s (last: ['info id 1 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjEsImR', 'info id 1 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjEsImR', 'info id 1 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjEsImR'])
+parent run 2: f01  FAIL     5.0s  no matching reply within 3s (last: ['info id 1 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjEsImR', 'info id 1 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjEsImR', 'info id 1 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjEsImR'])
+parent run 3: f01  FAIL     5.0s  no matching reply within 3s (last: ['info id 1 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjEsImR', 'info id 1 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjEsImR', 'info id 1 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjEsImR'])
+parent run 4: f01  FAIL     5.1s  no matching reply within 3s (last: ['info id 1 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjEsImR', 'info id 1 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjEsImR', 'info id 1 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjEsImR'])
+parent run 5: f01  FAIL     5.0s  no matching reply within 3s (last: ['info id 1 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjEsImR', 'info id 1 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjEsImR', 'info id 1 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjEsImR'])
+parent run 6: f01  FAIL     5.1s  no matching reply within 3s (last: ['info id 1 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjEsImR', 'info id 1 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjEsImR', 'info id 1 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjEsImR'])
+parent run 7: f01  FAIL     5.0s  no matching reply within 3s (last: ['info id 1 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjEsImR', 'info id 1 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjEsImR', 'info id 1 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjEsImR'])
+parent run 8: f01  FAIL     5.1s  no matching reply within 3s (last: ['info id 1 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjEsImR', 'info id 1 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjEsImR', 'info id 1 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjEsImR'])
+parent run 9: f01  FAIL     5.0s  no matching reply within 3s (last: ['info id 1 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjEsImR', 'info id 1 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjEsImR', 'info id 1 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjEsImR'])
+parent run 10: f01  FAIL     5.1s  no matching reply within 3s (last: ['info id 1 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjEsImR', 'info id 1 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjEsImR', 'info id 1 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjEsImR'])
+parent run 11: f01  FAIL     5.0s  no matching reply within 3s (last: ['info id 1 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjEsImR', 'info id 1 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjEsImR', 'info id 1 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjEsImR'])
+parent run 12: f01  FAIL     5.0s  no matching reply within 3s (last: ['info id 1 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjEsImR', 'info id 1 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjEsImR', 'info id 1 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjEsImR'])
+parent run 13: f01  FAIL     5.0s  no matching reply within 3s (last: ['info id 1 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjEsImR', 'info id 1 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjEsImR', 'info id 1 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjEsImR'])
+parent run 14: f01  FAIL     5.0s  no matching reply within 3s (last: ['info id 1 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjEsImR', 'info id 1 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjEsImR', 'info id 1 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjEsImR'])
+parent run 15: f01  FAIL     5.1s  no matching reply within 3s (last: ['info id 1 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjEsImR', 'info id 1 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjEsImR', 'info id 1 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjEsImR'])
+parent run 16: f01  FAIL     5.1s  no matching reply within 3s (last: ['info id 1 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjEsImR', 'info id 1 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjEsImR', 'info id 1 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjEsImR'])
+parent run 17: f01  FAIL     5.1s  no matching reply within 3s (last: ['info id 1 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjEsImR', 'info id 1 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjEsImR', 'info id 1 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjEsImR'])
+parent run 18: f01  FAIL     5.0s  no matching reply within 3s (last: ['info id 1 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjEsImR', 'info id 1 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjEsImR', 'info id 1 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjEsImR'])
+parent run 19: f01  FAIL     5.0s  no matching reply within 3s (last: ['info id 1 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjEsImR', 'info id 1 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjEsImR', 'info id 1 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjEsImR'])
+parent run 20: f01  FAIL     5.0s  no matching reply within 3s (last: ['info id 1 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjEsImR', 'info id 1 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjEsImR', 'info id 1 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjEsImR'])
+f01 parent FAIL 20/20; HEAD PASS 20/20
+end 2026-11-30T15:58:53+07:00
+== f08 rerun with absolute --tools-root (first run above failed on a relative path: harness error, not counted) 2026-11-30T15:59:04+07:00
+parent: f08  FAIL     0.6s  match.py exit 1: ["KeyError: 'a_is_cam'"]
+HEAD:   f08  PASS     0.5s  startup failures counted

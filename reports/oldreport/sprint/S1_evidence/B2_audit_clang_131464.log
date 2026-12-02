@@ -1,0 +1,14 @@
+commit 195d990f5777cda24c08f481343ae9cbfdd11e77 start 2026-11-30T15:52:19+07:00 window: OPEN hard_left=7660s soft_left=14860s next_open=2026-11-30 15:52 max_threads=10
+exe build-clang/kijin.exe sha ff7e49dc966ddb62722f65f72bc61814764918f174242b0294c3dff2646c80cb
+cmd: py -3.12 -I tools/audit_rules.py build-clang/kijin.exe --random 1000 --seed 131464 --hvh --cpp build-ref/clp_core_check.exe
+mate positions: 4 checked
+random 200/1000  fails=0  13s
+random 400/1000  fails=0  26s
+random 600/1000  fails=0  38s
+random 800/1000  fails=0  50s
+random 1000/1000  fails=0  66s
+hvh 20 games 1530 plies  fails=0  320s
+hvh 40 games 3234 plies  fails=0  606s
+hvh 60 games 4564 plies  fails=0  814s
+hvh 80 games 6139 plies  fails=0  1089s
+hvh 100 games 7610 plies  fails=0  1369s

@@ -1,0 +1,4 @@
+x
+lppn lppn1 1K23S22[B2X0]/X2T31V21S03/B22T3[B2P2]4/1B0[B2L2]B21B1b32/9/1b11[b0t1]1b32b2/b11[b1p0]s24[b0x1]/[x0l0]4t33/1k02v0[s2b2]2[b3k3] c -/- B/K 102
+search 1000
+quit

@@ -31,6 +31,7 @@ def main():
     ap.add_argument("--random-plies", type=int, default=8)
     ap.add_argument("--minutes", type=float, default=0)
     ap.add_argument("--light", action="store_true")
+    ap.add_argument("--extra", default="", help="extra gensfen key=value options, e.g. 'open_limit=300 adj=2500'")
     a = ap.parse_args()
     if a.procs > window.MAX_THREADS:
         sys.exit("too many processes")
@@ -54,7 +55,7 @@ def main():
             f = out / f"part_{c:05d}.txt"
             seed = 1_000_003 * (zlib.crc32(a.tag.encode()) % 1000 + 1) + c
             p = subprocess.Popen([exe], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
-            p.stdin.write(f"gensfen {a.chunk} {a.nodes} {seed} {f} {a.random_plies}\nquit\n"); p.stdin.flush()
+            p.stdin.write(f"gensfen {a.chunk} {a.nodes} {seed} {f} {a.random_plies} {a.extra}\nquit\n"); p.stdin.flush()
             running[p] = (c, time.time())
         if not running:
             break

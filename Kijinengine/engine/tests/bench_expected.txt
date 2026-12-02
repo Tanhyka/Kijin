@@ -1,0 +1,4 @@
+# kijin bench signatures (node counts are deterministic at fixed depth, 1 thread). Update deliberately
+# whenever a commit changes search or evaluation behaviour (git log shows which commit did).
+bench 5 1705663
+bench 6 5496575

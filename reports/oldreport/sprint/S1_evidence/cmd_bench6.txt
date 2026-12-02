@@ -1,0 +1,3 @@
+x
+bench 6
+quit

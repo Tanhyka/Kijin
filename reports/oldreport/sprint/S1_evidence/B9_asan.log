@@ -1,0 +1,34 @@
+commit 195d990f5777cda24c08f481343ae9cbfdd11e77 start 2026-11-30T16:06:08+07:00 exe build-asan/kijin.exe sha 0fd3fb85b7ef984dc730a43bc7d8b73f40b26997a3e123b77da1ad01f39e873b
+flags: FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MD /W4 /permissive- /EHsc /arch:AVX2 /O2 /Oi /DNDEBUG -mavx2 -mbmi -mbmi2 -mpopcnt -mlzcnt -fsanitize=address,undefined -fno-sanitize-recover=undefined -D_DISABLE_STL_ANNOTATION
+PATH prefix: C:\Program Files\LLVM\lib\clang\23\lib\windows
+== perft 4
+error unknown command
+perft 4 = 26244 (3.3247 ms, 7893642 nps)
+exit=0
+== selfcheck 500 1 200
+error unknown command
+OK nodes=500 games=5 mate1: checked=500 check_children=1406 mated_children=24 mate_nodes=3 mismatches=0 keys_checked=102942
+exit=0
+== search 1000 on position 1: lppn1 X2K2S2T2V2T2S2K2X2/9/B2B2B2B2B2B2B2B2B2/9/9/9/b0b0b0b0b0b0b0b0b0/9/x0k0s0t0v0t0s0k0x0 c LP/LP -/- 0
+error unknown command
+E:\all-code\Code1\CLP_engine\Kijin\engine\src\search.cpp:439:76: runtime error: signed integer overflow: 1073741824 + 1073741824 cannot be represented in type 'int'
+SUMMARY: UndefinedBehaviorSanitizer: undefined-behavior E:\all-code\Code1\CLP_engine\Kijin\engine\src\search.cpp:439:76 
+exit=1
+== search 1000 on position 2: lppn1 1K23S22[B2X0]/X2T31V21S03/B22T3[B2P2]4/1B0[B2L2]B21B1b32/9/1b11[b0t1]1b32b2/b11[b1p0]s24[b0x1]/[x0l0]4t33/1k02v0[s2b2]2[b3k3] c -/- B/K 102
+error unknown command
+E:\all-code\Code1\CLP_engine\Kijin\engine\src\search.cpp:439:76: runtime error: signed integer overflow: 1073741824 + 1073741824 cannot be represented in type 'int'
+SUMMARY: UndefinedBehaviorSanitizer: undefined-behavior E:\all-code\Code1\CLP_engine\Kijin\engine\src\search.cpp:439:76 
+exit=1
+== search 1000 on position 3: lppn1 k0[K2X0][S3P2]V21S3L2T01/2b16/2B14B21/s11T2B1t21B12/6B12/2b0b24[B2X3]/b2b0[p0t2b3]b11b0b01b0/5v0l02/x1[k0b1]2[b0k1]1s31x0 x -/- -/- 89
+error unknown command
+E:\all-code\Code1\CLP_engine\Kijin\engine\src\search.cpp:439:76: runtime error: signed integer overflow: 1073741824 + 1073741824 cannot be represented in type 'int'
+SUMMARY: UndefinedBehaviorSanitizer: undefined-behavior E:\all-code\Code1\CLP_engine\Kijin\engine\src\search.cpp:439:76 
+exit=1
+end 2026-11-30T16:06:11+07:00
+== protocol part 2026-11-30T16:06:23+07:00: py -3.12 -I B9_proto.py build-asan/kijin.exe
+steps: ['clpok', 'options', "FAILED: engine exited (code None), last: ['info id 1 info64 eyJzY2hlbWEiOiJjbHAuaW5mby8xIiwiaWQiOjEsImRlcHRoIjoxLCJub2RlcyI6MzksInRpbWVfbXMiOjAsIm11bHRpcHYiOjEsInNjb3JlIjp7ImtpbmQiOiJjcCIsInZhbHVlIjotNDg5LCJwZXJzcGVjdGl2ZSI6InJvb3QifSwiYm91bmQiOiJleGFjdCIsInB2IjpbeyJzY2hlbWEiOiJjbHAubW92ZS8xIiwia2luZCI6ImRyb3AiLCJzcmMiOm51bGwsImRzdCI6WzEsNF0sInB0eXBlIjoiTE9ORyIsImZhY2luZyI6Miwicm90YXRlX2FmdGVyIjowLCJub3RhdGlvbiI6bnVsbH1dfQ']"]
+exit code None after quit (0.0s)
+stderr: E:\all-code\Code1\CLP_engine\Kijin\engine\src\search.cpp:439:76: runtime error: signed integer overflow: 1073741824 + 1073741824 cannot be represented in type 'int'
+SUMMARY: UndefinedBehaviorSanitizer: undefined-behavior E:\all-code\Code1\CLP_engine\Kijin\engine\src\search.cpp:439:76 
+
+end 2026-11-30T16:06:24+07:00
